@@ -67,7 +67,7 @@ window.LIB = window.LIB || [];
   display: grid; gap: 8px; width: 210px; margin: 0; padding: 0; list-style: none;
 }
 .stagger li {
-  padding: 10px 16px; border-radius: 14px; background: var(--card);
+  padding: 10px 16px; border-radius: 14px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033;
   font-size: 15px; font-weight: 600;
   animation: stagger .6s cubic-bezier(.2,.7,.2,1) both;
 }
@@ -312,7 +312,7 @@ window.LIB = window.LIB || [];
       h: `<article class="lift"><b>手沖咖啡</b><span>滑過來看看</span></article>`,
       s: `.lift {
   width: fit-content;
-  display: grid; gap: 2px; padding: 24px 30px; border-radius: 22px; background: var(--card);
+  display: grid; gap: 2px; padding: 24px 30px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033;
   box-shadow: 0 1px 2px #0000000a, 0 14px 34px -14px #00000029;
   transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s;
 }
@@ -450,7 +450,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'burger', n: '選單變叉叉', e: 'Hamburger to X', d: '三條線變成叉叉，手機選單必備。', k: '漢堡 選單 關閉',
       h: `<button class="burger" aria-expanded="false" aria-label="選單"><i></i><i></i><i></i></button>`,
-      s: `.burger { display: grid; gap: 8px; padding: 18px; border: 0; border-radius: 18px; background: var(--card); cursor: pointer }
+      s: `.burger { display: grid; gap: 8px; padding: 18px; border: 0; border-radius: 18px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; cursor: pointer }
 .burger i { width: 38px; height: 4px; border-radius: 2px; background: var(--ink); transition: transform .3s cubic-bezier(.2,.7,.2,1), opacity .2s }
 .burger[aria-expanded=true] i:nth-child(1) { transform: translateY(12px) rotate(45deg) }
 .burger[aria-expanded=true] i:nth-child(2) { opacity: 0 }
@@ -459,7 +459,7 @@ window.LIB = window.LIB || [];
         const btn = root.querySelector('.burger');
         btn.addEventListener('click', () => btn.setAttribute('aria-expanded', btn.getAttribute('aria-expanded') !== 'true'));
       } },
-    { id: 'switch', n: '開關', e: 'Toggle switch', d: '圓鈕滑到另一邊，過程中稍微拉長。', k: '切換 設定 深色',
+    { id: 'switch', n: '開關', e: 'Toggle switch', d: '圓鈕滑到另一邊，按住時稍微拉長。', k: '切換 設定 深色',
       h: `<label class="switch"><input type="checkbox" checked><span></span>接收通知</label>`,
       s: `.switch { width: fit-content; display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 600; cursor: pointer }
 .switch input { position: absolute; opacity: 0 }
@@ -478,7 +478,7 @@ window.LIB = window.LIB || [];
 .flip-card span { display: grid; height: 100%; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2,.7,.2,1) }
 .flip-card b {
   grid-area: 1/1; display: grid; place-items: center; border-radius: 22px;
-  background: var(--card); color: var(--ink); backface-visibility: hidden;
+  background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; color: var(--ink); backface-visibility: hidden;
 }
 .flip-card b + b { transform: rotateY(180deg); background: var(--btn); color: var(--btn-ink) }
 .flip-card:hover span, .flip-card:focus-visible span { transform: rotateY(180deg) }` },
@@ -523,7 +523,7 @@ window.LIB = window.LIB || [];
 <div class="sc-reveal">第三段</div>`,
       s: `.sc-reveal {
   display: grid; place-items: center; min-height: 110px; margin: 14px 24px; border-radius: 22px;
-  background: var(--card); font-weight: 700;
+  background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; font-weight: 700;
   animation: sc-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 90%;
 }
 @keyframes sc-reveal { from { opacity: 0; transform: translateY(50px) scale(.94) } }`, b: SD },
@@ -570,11 +570,17 @@ window.LIB = window.LIB || [];
 @keyframes sc-side { to { transform: translateX(-62%) } }`, b: SD },
     { id: 'sc-words', n: '文字隨捲動變亮', e: 'Scroll text fill', d: '捲到哪，字就亮到哪，讓人慢慢讀。', k: '逐字 點亮 閱讀',
       h: `<p class="sc-words">好的動畫不會搶戲，它只是讓人知道，下一步該看哪裡。</p>`,
-      s: `.sc-words {
-  margin: 0; padding: 24px 28px; font-size: 28px; font-weight: 700; line-height: 1.5; color: transparent;
-  background: linear-gradient(var(--ink) 0 0) 0 0 / 100% 0% no-repeat content-box, var(--line);
-  -webkit-background-clip: text; background-clip: text;
-  animation: sc-words linear both; animation-timeline: view(); animation-range: entry 60% cover 65%;
+      s: `.sc-words { margin: 0; padding: 24px 28px; color: var(--ink); font-size: 28px; font-weight: 700; line-height: 1.5 }
+/* 不支援或不想看動畫時，就是一般的深色字 */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sc-words {
+      color: transparent;
+      background: linear-gradient(var(--ink) 0 0) 0 0 / 100% 0% no-repeat content-box, var(--line);
+      -webkit-background-clip: text; background-clip: text;
+      animation: sc-words linear both; animation-timeline: view(); animation-range: entry 60% cover 65%;
+    }
+  }
 }
 @keyframes sc-words { from { background-size: 100% 0%, auto } to { background-size: 100% 100%, auto } }`, b: SD },
     { id: 'sc-grow', n: '圖片放大到滿版', e: 'Scale to full bleed', d: '小圖越捲越大，最後占滿整個寬度。', k: '圖片 滿版 放大',
@@ -615,7 +621,7 @@ window.LIB = window.LIB || [];
 }
 @keyframes ld-ring { to { transform: rotate(1turn) } }` },
     { id: 'ld-dots', n: '三個點', e: 'Bouncing dots', d: '三個點輪流跳，像對方正在打字。', k: '輸入中 聊天', loop: 1, h: `<div class="ld-dots" role="status" aria-label="輸入中"><i></i><i></i><i></i></div>`,
-      s: `.ld-dots { width: fit-content; display: flex; gap: 8px; padding: 20px 22px; border-radius: 26px 26px 26px 8px; background: var(--card) }
+      s: `.ld-dots { width: fit-content; display: flex; gap: 8px; padding: 20px 22px; border-radius: 26px 26px 26px 8px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033 }
 .ld-dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--ink-2); animation: ld-dots 1.2s ease-in-out infinite }
 .ld-dots i:nth-child(2) { animation-delay: .15s }
 .ld-dots i:nth-child(3) { animation-delay: .3s }
@@ -630,7 +636,7 @@ window.LIB = window.LIB || [];
 @keyframes ld-bars { from { transform: scaleY(.2) } }` },
     { id: 'ld-skeleton', n: '骨架屏', e: 'Skeleton screen', d: '先顯示灰色的形狀，內容來了再換上去。', k: '載入 佔位 灰色', loop: 1,
       h: `<div class="ld-skeleton" aria-hidden="true"><i></i><i></i><i></i></div>`,
-      s: `.ld-skeleton { display: grid; grid-template-columns: 64px 1fr; gap: 10px 14px; width: 270px; padding: 22px; border-radius: 22px; background: var(--card) }
+      s: `.ld-skeleton { display: grid; grid-template-columns: 64px 1fr; gap: 10px 14px; width: 270px; padding: 22px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033 }
 .ld-skeleton i {
   height: 22px; border-radius: 8px;
   background: linear-gradient(100deg, var(--fill) 40%, var(--fill-2) 50%, var(--fill) 60%) 100% 0 / 300% 100%;

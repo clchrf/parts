@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build a page | Web Parts Shop</title>
+<meta name="description" content="Arrange parts into a whole page, or paste your own page and click where to change it. What you see is what you copy.">
+<link rel="canonical" href="https://parts.clchrf.com/en/make.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://parts.clchrf.com/make.html">
+<link rel="alternate" hreflang="en" href="https://parts.clchrf.com/en/make.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Build a page | Web Parts Shop">
+<meta property="og:description" content="Arrange parts into a whole page. What you see is what you copy.">
+<meta property="og:url" content="https://parts.clchrf.com/en/make.html">
+<meta property="og:image" content="https://parts.clchrf.com/img/share-en.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/frog.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="../style.css?v=76e244f4">
+<link rel="stylesheet" href="../make.css?v=76e244f4">
+</head>
+<body class="making">
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="./" aria-label="Web Parts Shop"><img src="../img/frog.svg" alt=""><span>Web Parts Shop</span></a>
+    <nav class="nav-links" id="mainNav" aria-label="Main menu">
+      <a href="./">All parts</a>
+      <a href="make.html" aria-current="page">Build a page</a>
+    </nav>
+    <div class="nav-tools">
+      <a class="lang-btn" id="langBtn" href="../make.html" lang="zh-Hant" hreflang="zh-Hant">中文</a>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+      <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m1" d="M4 7h16"/><path class="m2" d="M4 12h16"/><path class="m3" d="M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap mk" id="top">
+  <div class="mk-head">
+    <h1>Build a page</h1>
+    <p class="lead">What you see is what you copy.</p>
+    <div class="seg" id="modes" role="group" aria-label="How to start">
+      <button type="button" data-mode="new" aria-pressed="true">Start from parts</button>
+      <button type="button" data-mode="mine" aria-pressed="false">Change my page</button>
+    </div>
+  </div>
+
+  <div class="mk-view seg" id="views" role="group" aria-label="Switch view">
+    <button type="button" data-view="edit" aria-pressed="true">Edit</button>
+    <button type="button" data-view="see" aria-pressed="false">See result</button>
+  </div>
+
+  <div class="mk-cols" id="cols" data-view="edit">
+    <div class="mk-side">
+      <section class="card mk-box" id="newBox">
+        <h2>Choose a starting point</h2>
+        <div class="chips" id="starts"></div>
+        <div class="mk-line"><h2>Order of the page</h2><button type="button" class="chip undo" disabled>Undo</button></div>
+        <ol class="rows" id="rows"></ol>
+        <p class="mk-empty" id="rowsEmpty">No parts yet. Choose a starting point or add your own.</p>
+        <button type="button" class="pill gray mk-add" id="addBtn">+ Add a part</button>
+        <h2>Colours of the page</h2>
+        <div class="pals" id="pals" role="group" aria-label="Colours of the page"></div>
+        <label class="mk-field" id="easeBox"><span>Timing of entrance motion</span><select id="easeSel"></select></label>
+        <label class="mk-field"><span>Tell your AI about yourself (optional)</span><textarea id="about" rows="3" placeholder="For example: I run a pottery school called Little Island Studio. Classes are on weekends."></textarea></label>
+      </section>
+
+      <section class="card mk-box" id="mineBox" hidden>
+        <div id="pasteBox">
+          <h2>Paste your page</h2>
+          <p class="mk-note">Paste the HTML code, not a link. It stays in your browser and is never sent to us.</p>
+          <textarea id="src" rows="8" spellcheck="false" aria-label="HTML code of the page" placeholder="<!doctype html>&#10;<html>&#10;..."></textarea>
+          <p class="mk-err" id="srcErr" role="alert"></p>
+          <div class="btns"><button type="button" class="pill dark" id="srcGo">Start</button><button type="button" class="pill gray" id="srcFile">Open a file</button><button type="button" class="pill gray" id="srcDemo">Try a sample</button></div>
+          <input type="file" id="file" accept=".html,.htm,text/html" hidden>
+        </div>
+        <div id="changeBox" hidden>
+          <div class="mk-line"><h2>Places to change</h2><button type="button" class="chip undo" disabled>Undo</button></div>
+          <p class="mk-note" id="pickHint">Click a place on the page you want to change.</p>
+          <select id="places" aria-label="Choose a place from the list"></select>
+          <div class="mk-target" id="target" hidden>
+            <b id="tName"></b>
+            <div class="chips"><button type="button" class="chip" id="tUp">Select a larger area</button></div>
+            <p class="mk-note">Suggested for this place</p>
+            <div class="chips" id="tTips"></div>
+            <button type="button" class="chip" id="tMore">See all parts</button>
+          </div>
+          <ol class="rows" id="changes"></ol>
+          <p class="mk-note" id="mineNote" hidden></p>
+          <label class="mk-check"><input type="checkbox" id="attach" checked><span>Copy my page together with the request. Untick this if your AI can already see your files.</span></label>
+          <button type="button" class="chip" id="srcBack">Use another page</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="mk-main">
+      <div class="mk-bar">
+        <div class="seg" id="sizes" role="group" aria-label="Preview size">
+          <button type="button" data-size="wide" aria-pressed="true">Computer</button>
+          <button type="button" data-size="phone" aria-pressed="false">Phone</button>
+        </div>
+        <div class="seg" id="pickMode" role="group" aria-label="What clicking does" hidden>
+          <button type="button" data-pickmode="pick" aria-pressed="true">Choose</button>
+          <button type="button" data-pickmode="try" aria-pressed="false">Try it</button>
+        </div>
+        <button type="button" class="chip" id="again">Play again</button>
+      </div>
+      <div class="mk-frame" id="frameBox"><iframe id="frame" title="Page preview" sandbox="allow-scripts allow-forms"></iframe></div>
+    </div>
+  </div>
+</main>
+
+<div class="tray mk-out" id="out" hidden>
+  <button type="button" id="outFile">Download</button>
+  <button type="button" id="outCode">Copy code</button>
+  <button type="button" class="main" id="outAi">Copy for AI</button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<p class="sr" id="say" role="status"></p>
+
+<dialog id="addDlg" aria-labelledby="addT">
+  <div class="pd">
+    <button type="button" class="pd-close" data-close aria-label="Close">×</button>
+    <h2 id="addT" tabindex="-1" autofocus>Add a part</h2>
+    <input type="search" class="mk-search" id="addQ" placeholder="Find a part, such as photo or button" aria-label="Find a part" autocomplete="off">
+    <div class="chips" id="addCats" role="group" aria-label="Categories"></div>
+    <p class="mk-note mk-count" id="addN" role="status"></p>
+    <ul class="mk-list" id="addList"></ul>
+  </div>
+</dialog>
+
+<script src="items-ux.js?v=76e244f4"></script>
+<script src="items-motion.js?v=76e244f4"></script>
+<script src="items-transition.js?v=76e244f4"></script>
+<script src="items-layout.js?v=76e244f4"></script>
+<script src="items-assets.js?v=76e244f4"></script>
+<script src="base.js?v=76e244f4"></script>
+<script src="make.js?v=76e244f4"></script>
+</body>
+</html>

@@ -21,18 +21,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@200..900&text=%E2%80%98%E2%80%99%E2%80%9C%E2%80%9D%E2%80%A6%C2%B7&display=swap">
-<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../style.css?v=76e244f4">
 </head>
 <body>
 <header class="nav">
   <div class="nav-in">
-    <a class="brand" href="#top"><img src="../img/frog.svg" alt=""><span>Web Parts Shop</span></a>
+    <a class="brand" href="#top" aria-label="Web Parts Shop"><img src="../img/frog.svg" alt=""><span>Web Parts Shop</span></a>
     <nav class="nav-links" id="mainNav" aria-label="Main menu">
       <a href="#ux">Experience</a>
       <a href="#motion">Motion</a>
       <a href="#transition">Transitions</a>
       <a href="#layout">Layouts</a>
       <a href="#assets">Assets</a>
+      <a href="make.html">Build a page</a>
     </nav>
     <div class="nav-tools">
       <button type="button" class="lang-btn" id="pauseBtn" aria-pressed="false">Pause motion</button>
@@ -50,6 +51,7 @@
       <p class="lead rise d2">Experience, motion, transitions, layouts and assets. All the parts for making web pages. Don’t know the name? Search by feeling.</p>
       <div class="btns rise d3">
         <a class="pill dark" href="#find">Start browsing</a>
+        <a class="pill gray" href="make.html">Build a page</a>
         <button type="button" class="pill gray" id="luckyBtn">Surprise me</button>
       </div>
     </div>
@@ -91,6 +93,7 @@
 
 <div class="tray" id="tray" hidden>
   <button type="button" id="trayList"><span id="trayN"></span></button>
+  <a class="tray-make" href="make.html#picks">Build a page</a>
   <button type="button" class="main" id="trayCopy">Copy all for AI</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -125,15 +128,16 @@
     <button type="button" class="pd-close" data-close aria-label="Close">×</button>
     <h2 id="listT">My picks</h2>
     <ul class="picks" id="pickList"></ul>
-    <div class="btns"><button type="button" class="pill dark" id="listCopy">Copy all for AI</button><button type="button" class="pill gray" id="listClear">Clear all</button></div>
+    <div class="btns"><button type="button" class="pill dark" id="listCopy">Copy all for AI</button><a class="pill gray" href="make.html#picks">Build a page</a><button type="button" class="pill gray" id="listClear">Clear all</button></div>
   </div>
 </dialog>
 
-<script src="items-ux.js"></script>
-<script src="items-motion.js"></script>
-<script src="items-transition.js"></script>
-<script src="items-layout.js"></script>
-<script src="items-assets.js"></script>
-<script src="app.js"></script>
+<script src="items-ux.js?v=76e244f4"></script>
+<script src="items-motion.js?v=76e244f4"></script>
+<script src="items-transition.js?v=76e244f4"></script>
+<script src="items-layout.js?v=76e244f4"></script>
+<script src="items-assets.js?v=76e244f4"></script>
+<script src="base.js?v=76e244f4"></script>
+<script src="app.js?v=76e244f4"></script>
 </body>
 </html>

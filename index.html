@@ -20,18 +20,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=76e244f4">
 </head>
 <body>
 <header class="nav">
   <div class="nav-in">
-    <a class="brand" href="#top"><img src="img/frog.svg" alt=""><span>網頁零件行</span></a>
+    <a class="brand" href="#top" aria-label="網頁零件行"><img src="img/frog.svg" alt=""><span>網頁零件行</span></a>
     <nav class="nav-links" id="mainNav" aria-label="主選單">
       <a href="#ux">體驗</a>
       <a href="#motion">動畫</a>
       <a href="#transition">轉場</a>
       <a href="#layout">圖文</a>
       <a href="#assets">素材</a>
+      <a href="make.html">擺擺看</a>
     </nav>
     <div class="nav-tools">
       <button type="button" class="lang-btn" id="pauseBtn" aria-pressed="false">暫停動態</button>
@@ -49,6 +50,7 @@
       <p class="lead rise d2">體驗、動畫、轉場、圖文和素材，做網頁的零件都在這裡。叫不出名字，說感覺也找得到。</p>
       <div class="btns rise d3">
         <a class="pill dark" href="#find">開始逛</a>
+        <a class="pill gray" href="make.html">擺成一整頁</a>
         <button type="button" class="pill gray" id="luckyBtn">隨便挑一個</button>
       </div>
     </div>
@@ -90,6 +92,7 @@
 
 <div class="tray" id="tray" hidden>
   <button type="button" id="trayList"><span id="trayN"></span></button>
+  <a class="tray-make" href="make.html#picks">擺擺看</a>
   <button type="button" class="main" id="trayCopy">一次複製給 AI</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -124,15 +127,16 @@
     <button type="button" class="pd-close" data-close aria-label="關閉">×</button>
     <h2 id="listT">我挑的素材</h2>
     <ul class="picks" id="pickList"></ul>
-    <div class="btns"><button type="button" class="pill dark" id="listCopy">一次複製給 AI</button><button type="button" class="pill gray" id="listClear">全部清掉</button></div>
+    <div class="btns"><button type="button" class="pill dark" id="listCopy">一次複製給 AI</button><a class="pill gray" href="make.html#picks">擺成一整頁</a><button type="button" class="pill gray" id="listClear">全部清掉</button></div>
   </div>
 </dialog>
 
-<script src="items-ux.js"></script>
-<script src="items-motion.js"></script>
-<script src="items-transition.js"></script>
-<script src="items-layout.js"></script>
-<script src="items-assets.js"></script>
-<script src="app.js"></script>
+<script src="items-ux.js?v=76e244f4"></script>
+<script src="items-motion.js?v=76e244f4"></script>
+<script src="items-transition.js?v=76e244f4"></script>
+<script src="items-layout.js?v=76e244f4"></script>
+<script src="items-assets.js?v=76e244f4"></script>
+<script src="base.js?v=76e244f4"></script>
+<script src="app.js?v=76e244f4"></script>
 </body>
 </html>

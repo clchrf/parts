@@ -147,9 +147,9 @@ window.LIB = window.LIB || [];
 .ty-spec dd { margin: 0; font-weight: 600 }` },
     { id: 'ty-columns', n: 'Multi-column text', e: 'Multi-column text', d: 'Splits long text into two columns with shorter lines, so it reads easily.', k: 'two-column newspaper long-text', z: .62,
       h: `<article class="ty-columns"><h2>The bakery on the corner</h2><p>At seven in the morning the shutter is half open and the smell is already out on the street. The baker says dough has moods. In hot weather you coax it, in cold weather you wait. Regulars know the last tray of cinnamon rolls comes out at three, and anyone late finds only sugar on the plate.</p></article>`,
-      s: `.ty-columns { width: 480px }
+      s: `.ty-columns { width: min(480px, 100%) }
 .ty-columns h2 { margin: 0 0 14px; font-size: 36px; letter-spacing: -.02em }
-.ty-columns p { margin: 0; columns: 2; column-gap: 36px; column-rule: 1px solid var(--line); font-size: 17px; line-height: 1.75 }` },
+.ty-columns p { margin: 0; columns: 2 200px; column-gap: 36px; column-rule: 1px solid var(--line); font-size: 17px; line-height: 1.75 }` },
     { id: 'ty-steps', n: 'Numbered steps', e: 'Numbered steps', d: 'Number things only when order matters. CSS counts for you.', k: 'steps process list', z: .78,
       h: `<ol class="ty-steps"><li>Pick a date you like</li><li>Enter your name and phone number</li><li>Get a confirmation email and you’re done</li></ol>`,
       s: `.ty-steps { width: fit-content; display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: n; font-size: 20px; font-weight: 600 }
@@ -182,7 +182,7 @@ window.LIB = window.LIB || [];
   <article><h3>Closed Wednesdays</h3></article>
 </section>`,
       s: `.bl-bento { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 18px; width: 100%; height: 100%; min-height: 440px; padding: 28px }
-.bl-bento article { position: relative; display: flex; flex-direction: column; justify-content: end; padding: 24px; overflow: hidden; border-radius: 28px; background: var(--card); font-size: 18px }
+.bl-bento article { position: relative; display: flex; flex-direction: column; justify-content: end; padding: 24px; overflow: hidden; border-radius: 28px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; font-size: 18px }
 .bl-bento h3 { position: relative; margin: 0; font-size: 26px }
 .bl-bento b { font-size: 76px; line-height: 1 }
 .bl-bento article:first-child { grid-row: span 2; color: #fff }
@@ -239,10 +239,11 @@ window.LIB = window.LIB || [];
       h: `<section class="bl-stats"><div><b>12</b>years</div><div><b>340</b>classes</div><div><b>4.9</b>average rating</div></section>`,
       s: `.bl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); width: 100%; padding: 60px 40px; text-align: center; color: var(--ink-2); font-size: 20px }
 .bl-stats b { display: block; color: var(--ink); font-size: 88px; line-height: 1.05; letter-spacing: -.04em; font-variant-numeric: tabular-nums }
-.bl-stats div + div { border-left: 1px solid var(--line) }` },
+.bl-stats div + div { border-left: 1px solid var(--line) }
+@media (max-width: 560px) { .bl-stats { gap: 28px } .bl-stats div + div { border-left: 0 } }` },
     { id: 'bl-quote', n: 'Testimonial', e: 'Testimonial', d: 'One sentence, one face, one name. Don’t add too much.', k: 'review recommended testimonial',
       h: `<figure class="bl-quote"><blockquote>“It worked on my first try. Now I drink tea from it every day.”</blockquote><figcaption>${img(4)}<span><b>Sample Name</b>Saturday class</span></figcaption></figure>`,
-      s: `.bl-quote { max-width: 640px; margin: 0; padding: 44px 48px; border-radius: 28px; background: var(--card) }
+      s: `.bl-quote { max-width: 640px; margin: 0; padding: 44px 48px; border-radius: 28px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033 }
 .bl-quote blockquote { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.4; text-indent: -.5em; text-wrap: balance }
 .bl-quote figcaption { display: flex; align-items: center; gap: 14px; margin-top: 28px; color: var(--ink-2); font-size: 17px }
 .bl-quote img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover }
@@ -250,7 +251,7 @@ window.LIB = window.LIB || [];
     { id: 'bl-price', n: 'Pricing cards', e: 'Pricing cards', d: 'Side by side, with the recommended one in a dark colour.', k: 'price plan paid',
       h: `<section class="bl-price"><article><h3>Single</h3><b>$30</b><p>One class<br>All tools and clay included</p><button>Choose</button></article><article><h3>Four classes</h3><b>$100</b><p>$25 per class<br>Use within three months</p><button>Choose</button></article></section>`,
       s: `.bl-price { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; width: 100%; max-width: 720px; padding: 24px }
-.bl-price article { padding: 32px; border-radius: 28px; background: var(--card); font-size: 18px }
+.bl-price article { padding: 32px; border-radius: 28px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; font-size: 18px }
 .bl-price article:nth-child(2) { background: var(--btn); color: var(--btn-ink) }
 .bl-price h3 { margin: 0; font-size: 22px }
 .bl-price b { display: block; margin: 8px 0; font-size: 60px; line-height: 1.1; letter-spacing: -.03em }
@@ -258,8 +259,8 @@ window.LIB = window.LIB || [];
 .bl-price button { width: 100%; padding: 14px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: inherit; font-weight: 600 }` },
     { id: 'bl-cta', n: 'Closing CTA', e: 'Closing CTA', d: 'A large block before the footer with one sentence and one button.', k: 'call-to-action signup footer',
       h: `<section class="bl-cta"><h2>Free this weekend?</h2><p>Three places left.</p><button>Sign me up</button></section>`,
-      s: `.bl-cta { width: calc(100% - 48px); margin: 24px; padding: 72px 32px; border-radius: 36px; text-align: center; background: #ffc83d; color: #2b1f00 }
-.bl-cta h2 { margin: 0; font-size: 60px; line-height: 1.1; letter-spacing: -.03em }
+      s: `.bl-cta { width: calc(100% - 48px); margin: 24px; padding: 72px min(32px, 6vw); border-radius: 36px; text-align: center; background: #ffc83d; color: #2b1f00 }
+.bl-cta h2 { margin: 0; font-size: min(60px, 12vw); line-height: 1.1; letter-spacing: -.03em }
 .bl-cta p { margin: 14px 0 28px; font-size: 21px }
 .bl-cta button { padding: 16px 34px; border: 0; border-radius: 999px; background: #2b1f00; color: #fff; font: inherit; font-weight: 600 }` }
   ].map(x => ({ z: .42, full: 1, k2: 1, ...x })));

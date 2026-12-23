@@ -149,9 +149,9 @@ window.LIB = window.LIB || [];
 .ty-spec dd { margin: 0; font-weight: 600 }` },
     { id: 'ty-columns', n: '雜誌分欄', e: 'Multi-column text', d: '長文分成兩欄，每行比較短，好讀。', k: '兩欄 報紙 長文', z: .62,
       h: `<article class="ty-columns"><h2>巷口的麵包店</h2><p>早上七點，鐵門拉開一半，香味先跑出來。老闆說，麵糰有自己的脾氣，天氣熱的時候要哄，天氣冷的時候要等。常來的人都知道，最後一盤肉桂捲在下午三點出爐，晚到就只剩下盤子上的糖霜。</p></article>`,
-      s: `.ty-columns { width: 480px }
+      s: `.ty-columns { width: min(480px, 100%) }
 .ty-columns h2 { margin: 0 0 14px; font-size: 36px; letter-spacing: -.02em }
-.ty-columns p { margin: 0; columns: 2; column-gap: 36px; column-rule: 1px solid var(--line); font-size: 17px; line-height: 1.75 }` },
+.ty-columns p { margin: 0; columns: 2 200px; column-gap: 36px; column-rule: 1px solid var(--line); font-size: 17px; line-height: 1.75 }` },
     { id: 'ty-steps', n: '步驟編號', e: 'Numbered steps', d: '有先後順序時才編號，用 CSS 自動算。', k: '步驟 流程 清單', z: .78,
       h: `<ol class="ty-steps"><li>選一個喜歡的日期</li><li>填名字和電話</li><li>收到確認信就完成</li></ol>`,
       s: `.ty-steps { width: fit-content; display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: n; font-size: 20px; font-weight: 600 }
@@ -185,7 +185,7 @@ window.LIB = window.LIB || [];
   <article><h3>週三公休</h3></article>
 </section>`,
       s: `.bl-bento { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 18px; width: 100%; height: 100%; min-height: 440px; padding: 28px }
-.bl-bento article { position: relative; display: flex; flex-direction: column; justify-content: end; padding: 24px; overflow: hidden; border-radius: 28px; background: var(--card); font-size: 18px }
+.bl-bento article { position: relative; display: flex; flex-direction: column; justify-content: end; padding: 24px; overflow: hidden; border-radius: 28px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; font-size: 18px }
 .bl-bento h3 { position: relative; margin: 0; font-size: 26px }
 .bl-bento b { font-size: 76px; line-height: 1 }
 .bl-bento article:first-child { grid-row: span 2; color: #fff }
@@ -242,10 +242,11 @@ window.LIB = window.LIB || [];
       h: `<section class="bl-stats"><div><b>12</b>年經驗</div><div><b>340</b>場課程</div><div><b>4.9</b>平均評分</div></section>`,
       s: `.bl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); width: 100%; padding: 60px 40px; text-align: center; color: var(--ink-2); font-size: 20px }
 .bl-stats b { display: block; color: var(--ink); font-size: 88px; line-height: 1.05; letter-spacing: -.04em; font-variant-numeric: tabular-nums }
-.bl-stats div + div { border-left: 1px solid var(--line) }` },
+.bl-stats div + div { border-left: 1px solid var(--line) }
+@media (max-width: 560px) { .bl-stats { gap: 28px } .bl-stats div + div { border-left: 0 } }` },
     { id: 'bl-quote', n: '客人說的話', e: 'Testimonial', d: '一句話、一張臉、一個名字，不要放太多。', k: '評價 推薦 見證',
       h: `<figure class="bl-quote"><blockquote>「第一次做就成功，現在每天用它喝茶。」</blockquote><figcaption>${img(4)}<span><b>範例姓名</b>週六班學員</span></figcaption></figure>`,
-      s: `.bl-quote { max-width: 640px; margin: 0; padding: 44px 48px; border-radius: 28px; background: var(--card) }
+      s: `.bl-quote { max-width: 640px; margin: 0; padding: 44px 48px; border-radius: 28px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033 }
 .bl-quote blockquote { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.4; text-indent: -.5em; text-wrap: balance }
 .bl-quote figcaption { display: flex; align-items: center; gap: 14px; margin-top: 28px; color: var(--ink-2); font-size: 17px }
 .bl-quote img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover }
@@ -253,7 +254,7 @@ window.LIB = window.LIB || [];
     { id: 'bl-price', n: '方案比較', e: 'Pricing cards', d: '並排比較，推薦的那個用深色突出。', k: '價格 方案 付費',
       h: `<section class="bl-price"><article><h3>單次</h3><b>900</b><p>一堂課<br>工具材料全包</p><button>選這個</button></article><article><h3>四堂</h3><b>3,200</b><p>平均一堂 800<br>三個月內用完</p><button>選這個</button></article></section>`,
       s: `.bl-price { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; width: 100%; max-width: 720px; padding: 24px }
-.bl-price article { padding: 32px; border-radius: 28px; background: var(--card); font-size: 18px }
+.bl-price article { padding: 32px; border-radius: 28px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; font-size: 18px }
 .bl-price article:nth-child(2) { background: var(--btn); color: var(--btn-ink) }
 .bl-price h3 { margin: 0; font-size: 22px }
 .bl-price b { display: block; margin: 8px 0; font-size: 60px; line-height: 1.1; letter-spacing: -.03em }
@@ -261,8 +262,8 @@ window.LIB = window.LIB || [];
 .bl-price button { width: 100%; padding: 14px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: inherit; font-weight: 600 }` },
     { id: 'bl-cta', n: '最後一推', e: 'Closing CTA', d: '頁尾前的一大塊，只放一句話和一個按鈕。', k: '行動呼籲 報名 頁尾',
       h: `<section class="bl-cta"><h2>這週末有空嗎？</h2><p>還有三個位子。</p><button>我要報名</button></section>`,
-      s: `.bl-cta { width: calc(100% - 48px); margin: 24px; padding: 72px 32px; border-radius: 36px; text-align: center; background: #ffc83d; color: #2b1f00 }
-.bl-cta h2 { margin: 0; font-size: 60px; line-height: 1.1; letter-spacing: -.03em }
+      s: `.bl-cta { width: calc(100% - 48px); margin: 24px; padding: 72px min(32px, 6vw); border-radius: 36px; text-align: center; background: #ffc83d; color: #2b1f00 }
+.bl-cta h2 { margin: 0; font-size: min(60px, 12vw); line-height: 1.1; letter-spacing: -.03em }
 .bl-cta p { margin: 14px 0 28px; font-size: 21px }
 .bl-cta button { padding: 16px 34px; border: 0; border-radius: 999px; background: #2b1f00; color: #fff; font: inherit; font-weight: 600 }` }
   ].map(x => ({ z: .42, full: 1, k2: 1, ...x })));

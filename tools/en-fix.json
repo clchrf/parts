@@ -96,5 +96,27 @@
    "<b>週末市集</b><span>入場券",
    "<b>Open day</b><span>入場券"
   ]
+ ],
+ "make.html": [
+  [
+   "<html lang=\"zh-Hant\">",
+   "<html lang=\"en\">"
+  ],
+  [
+   "<link rel=\"canonical\" href=\"https://parts.clchrf.com/make.html\">",
+   "<link rel=\"canonical\" href=\"https://parts.clchrf.com/en/make.html\">"
+  ],
+  [
+   "<meta property=\"og:url\" content=\"https://parts.clchrf.com/make.html\">",
+   "<meta property=\"og:url\" content=\"https://parts.clchrf.com/en/make.html\">"
+  ],
+  [
+   "img/share.png",
+   "img/share-en.png"
+  ],
+  [
+   "href=\"en/make.html\" lang=\"en\" hreflang=\"en\" aria-label=\"English\">EN<",
+   "href=\"../make.html\" lang=\"zh-Hant\" hreflang=\"zh-Hant\">中文<"
+  ]
  ]
 }

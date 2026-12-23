@@ -6,6 +6,9 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'en');
 const ITEMS = ['ux', 'motion', 'transition', 'layout', 'assets'].map(f => `items-${f}.js`);
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+/* 版本號：檔案有改就換一個，舊訪客才不會新舊混用 */
+const used = fs.readdirSync(ROOT).filter(f => /\.(js|css)$/.test(f)).sort(), ver = require('crypto').createHash('md5').update([...used, 'tools/en.json', 'tools/en-words.json', 'tools/en-fix.json'].map(read).join('')).digest('hex').slice(0, 8);
+for (const f of ['index.html', 'make.html']) { const old = read(f), now = old.replace(/\?v=\w+/g, '?v=' + ver); if (now !== old) fs.writeFileSync(path.join(ROOT, f), now); }
 const json = f => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')); } catch { return {}; } };
 const DICT = json('en.json'), WORDS = json('en-words.json'), FIX = json('en-fix.json');
 
@@ -40,9 +43,9 @@ function translate(src, isHtml) {
 const fixed = (f, s) => (FIX[f] || []).reduce((t, [a, b]) => { if (!t.includes(a)) throw new Error(`${f} 找不到要替換的：${a}`); return t.split(a).join(b); }, s);
 
 const out = {};
-for (const f of [...ITEMS, 'app.js']) out[f] = translate(fixed(f, read(f)));
+for (const f of [...ITEMS, 'base.js', 'app.js', 'make.js']) out[f] = translate(fixed(f, read(f)));
 out['app.js'] = out['app.js'].replace(/img\//g, '../img/');
-out['index.html'] = translate(fixed('index.html', read('index.html')), true).replace(/(href|src)="(img\/|style\.css)/g, '$1="../$2');
+for (const f of ['index.html', 'make.html']) out[f] = translate(fixed(f, read(f)), true).replace(/(href|src)="(img\/|style\.css|make\.css)/g, '$1="../$2');
 
 if (missing.size || missWords.size) {
   if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify({ missing: [...missing], words: [...missWords] }));

@@ -44,7 +44,7 @@ ${css}`,
     scene('tr-diagonal', '斜切', 'Diagonal wipe', '斜斜地切過去，動感比較強。',
       `.tr-diagonal .b { clip-path: polygon(100% 0, 140% 0, 140% 100%, 140% 100%); transition: clip-path .9s ${EASE} }
 .tr-diagonal.on .b { clip-path: polygon(-40% 0, 140% 0, 140% 100%, 0 100%) }`, { k: '運動 斜線' }),
-    scene('tr-iris', '圓形打開', 'Circle reveal', '從一個點往外打開，可以從按鈕的位置開始。',
+    scene('tr-iris', '圓形打開', 'Circle reveal', '圓形從正中間往外打開。',
       `.tr-iris .b { clip-path: circle(0 at 50% 50%); transition: clip-path .9s ${EASE} }
 .tr-iris.on .b { clip-path: circle(75% at 50% 50%) }`, { k: '深色切換 圓' }),
     scene('tr-curtain', '拉開布幕', 'Curtain', '從中間往左右兩邊打開，像舞台開場。',
@@ -167,7 +167,7 @@ ${css}`,
   <button aria-expanded="false">可以改時間嗎？</button>
   <div><p>可以，前一天晚上八點前告訴我們就好。</p></div>
 </div>`,
-      s: `.op-accordion { width: min(100% - 40px, 380px); margin: auto; padding: 4px 20px; border-radius: 22px; background: var(--card) }
+      s: `.op-accordion { width: min(100% - 40px, 380px); margin: auto; padding: 4px 20px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033 }
 .op-accordion button { display: flex; justify-content: space-between; width: 100%; padding: 14px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer }
 .op-accordion button::after { content: "+"; font-size: 24px; line-height: 1; transition: transform .3s }
 .op-accordion button[aria-expanded=true]::after { transform: rotate(45deg) }
@@ -229,7 +229,7 @@ ${css}`,
         const box = root.querySelector('.op-sheet');
         box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => box.classList.toggle('on')));
       } },
-    { id: 'op-menu', n: '下拉選單', e: 'Dropdown menu', d: '從按鈕底下長出來，選項依序出現。', k: '選單 導覽', toggle: 1,
+    { id: 'op-menu', n: '下拉選單', e: 'Dropdown menu', d: '從按鈕底下長出來，選好就收起來。', k: '選單 導覽', toggle: 1,
       h: `<div class="op-menu"><button aria-expanded="false">排序方式 ▾</button><ul><li>最新</li><li>最多人喜歡</li><li>價格低到高</li></ul></div>`,
       s: `.op-menu { width: fit-content; position: relative; height: 170px }
 .op-menu button { ${BTN} }

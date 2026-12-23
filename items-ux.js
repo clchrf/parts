@@ -7,7 +7,7 @@ window.LIB = window.LIB || [];
   const BTN = `min-height: 44px; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--btn); color: var(--btn-ink); ${FONT}`;
   const SUB = `min-height: 44px; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); ${FONT}`;
   const INP = 'width: 100%; min-height: 44px; padding: 9px 14px; border: 1.5px solid var(--ink-3); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px';
-  const BOX = 'width: 290px; padding: 18px; border-radius: 20px; background: var(--card); font-size: 15px';
+  const BOX = 'width: 290px; padding: 18px; border-radius: 20px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; font-size: 15px';
 
   /* ---------- 有沒有反應 ---------- */
   add('react', [
@@ -818,7 +818,7 @@ window.LIB = window.LIB || [];
 .ux-focus div button:focus { outline: 3px solid var(--link); outline-offset: 3px }
 .ux-focus > button { min-height: 44px; border: 0; background: none; color: var(--link); ${FONT} }
 /* 下面這一行整個網站共用，放一次就好 */
-:focus-visible { outline: 3px solid var(--link); outline-offset: 3px }`,
+:focus-visible { outline: 3px solid var(--link, #0066cc); outline-offset: 3px }`,
       j(root) {
         const all = [...root.querySelectorAll('.ux-focus div button')];
         let at = -1;

@@ -209,7 +209,7 @@ window.LIB = window.LIB || [];
 .sh-corner img { display: block; width: 180px; aspect-ratio: 3/2; object-fit: cover }` },
     { id: 'sh-ribbon', n: 'Corner ribbon', e: 'Corner ribbon', d: 'Hangs across a card’s corner to mark a favourite or sold out.', k: 'recommended sold-out label',
       h: `<div class="sh-ribbon" data-tag="Top pick"><b>Four-class course</b></div>`,
-      s: `.sh-ribbon { position: relative; display: grid; place-items: center; width: 210px; height: 130px; overflow: hidden; border-radius: 22px; background: var(--card) }
+      s: `.sh-ribbon { position: relative; display: grid; place-items: center; width: 210px; height: 130px; overflow: hidden; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033 }
 .sh-ribbon::after { content: attr(data-tag); position: absolute; right: -36px; top: 18px; width: 136px; padding: 4px 0; background: #ff5a3c; color: #fff; font-size: 14px; font-weight: 700; text-align: center; transform: rotate(45deg) }` },
     { id: 'sh-confetti', n: 'Confetti', e: 'Confetti', d: 'Coloured paper bursts out on click. Use once, for something big.', k: 'celebrate confetti done', toggle: 1,
       h: `<button class="sh-confetti">All done!</button>`,
@@ -234,13 +234,13 @@ window.LIB = window.LIB || [];
   ]);
 
   const icons = {
-    ui: ['ic-ui', 'Interface icons', 'Interface icons', 'Search, menu, settings and others every site needs.', 'search settings home menu icon', {
+    ui: ['ic-ui', 'Interface icons', 'Interface icons', 'Eight icons every site needs, such as search, menu and close.', 'search settings home menu icon', {
       Home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', Search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5', Menu: 'M4 7h16M4 12h16M4 17h16', Close: 'M6 6l12 12M18 6 6 18',
       Add: 'M12 5v14M5 12h14', Tick: 'm5 12.5 4.5 4.5L19 7.5', User: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20c.8-4 4-5.5 7.5-5.5s6.7 1.5 7.5 5.5', Adjust: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 5.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM9 13.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z' }],
-    go: ['ic-go', 'Action icons', 'Action icons', 'Download, share, copy and all kinds of arrows.', 'arrow download upload share copy icon', {
+    go: ['ic-go', 'Action icons', 'Action icons', 'Eight icons: download, share, copy and arrows.', 'arrow download upload share copy icon', {
       Right: 'M5 12h14M13 6l6 6-6 6', 'External link': 'M7 17 17 7M9 7h8v8', Expand: 'm6 9.5 6 6 6-6', Download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
       Upload: 'M12 16V5M7 9l5-5 5 5M5 20h14', Share: 'M8 11H6v9h12v-9h-2M12 15V3.5M8.5 7 12 3.5 15.5 7', Copy: 'M9 9h10v11H9zM15 9V4H5v11h4', Replay: 'M5 12a7 7 0 1 0 2.3-5.2M5 4v4h4' }],
-    life: ['ic-life', 'Everyday icons', 'Everyday icons', 'Time, place, coffee, heart. For events and shops.', 'place time calendar coffee heart icon', {
+    life: ['ic-life', 'Everyday icons', 'Everyday icons', 'Eight icons such as time, place, coffee and heart. For events and shops.', 'place time calendar coffee heart icon', {
       Time: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.5l3 2', Calendar: 'M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7', Place: 'M12 21c5-5.5 7-8.5 7-11.5A7 7 0 0 0 5 9.5C5 12.5 7 15.5 12 21zM12 7.3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z', Mail: 'M4 6h16v12H4zM4 7l8 6.5L20 7',
       Coffee: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2.5M12.5 3.5v2.5', Heart: 'M12 20S4 15.3 4 9.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.4C20 15.3 12 20 12 20z', Photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 7.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z', 'Light bulb': 'M9 17.5h6M10 20.5h4M12 3.5a5.8 5.8 0 0 0-3.5 10.4c.5.400.7 1 .7 1.6h5.6c0-.600.2-1.200.7-1.6A5.8 5.8 0 0 0 12 3.5z' }]
   };
@@ -249,7 +249,7 @@ window.LIB = window.LIB || [];
     id, n, e, d: d + ' Click one to copy its SVG.', k,
     h: `<div class="${id}">\n${Object.entries(set).map(([name, p]) => `  <button data-copy='${one(p)}' aria-label="${name}" title="${name}">${one(p)}</button>`).join('\n')}\n</div>`,
     s: `.${id} { display: grid; grid-template-columns: repeat(4, 56px); gap: 10px }
-.${id} button { display: grid; place-items: center; height: 56px; padding: 0; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); cursor: pointer }
+.${id} button { display: grid; place-items: center; height: 56px; padding: 0; border: 0; border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; color: var(--ink); cursor: pointer }
 .${id} button:hover { background: var(--line) }
 .${id} svg { width: 26px }`
   })));

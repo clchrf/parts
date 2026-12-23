@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>擺擺看｜網頁零件行</title>
+<meta name="description" content="把零件排成一整頁，或貼上自己的網頁點哪裡改哪裡，看到什麼就複製什麼。">
+<link rel="canonical" href="https://parts.clchrf.com/make.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://parts.clchrf.com/make.html">
+<link rel="alternate" hreflang="en" href="https://parts.clchrf.com/en/make.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="擺擺看｜網頁零件行">
+<meta property="og:description" content="把零件排成一整頁，看到什麼就複製什麼。">
+<meta property="og:url" content="https://parts.clchrf.com/make.html">
+<meta property="og:image" content="https://parts.clchrf.com/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/frog.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=76e244f4">
+<link rel="stylesheet" href="make.css?v=76e244f4">
+</head>
+<body class="making">
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="./" aria-label="網頁零件行"><img src="img/frog.svg" alt=""><span>網頁零件行</span></a>
+    <nav class="nav-links" id="mainNav" aria-label="主選單">
+      <a href="./">所有零件</a>
+      <a href="make.html" aria-current="page">擺擺看</a>
+    </nav>
+    <div class="nav-tools">
+      <a class="lang-btn" id="langBtn" href="en/make.html" lang="en" hreflang="en" aria-label="English">EN</a>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+      <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav" aria-label="選單"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m1" d="M4 7h16"/><path class="m2" d="M4 12h16"/><path class="m3" d="M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap mk" id="top">
+  <div class="mk-head">
+    <h1>擺擺看</h1>
+    <p class="lead">看到什麼，複製出去就是什麼。</p>
+    <div class="seg" id="modes" role="group" aria-label="要怎麼開始">
+      <button type="button" data-mode="new" aria-pressed="true">從零件開始排</button>
+      <button type="button" data-mode="mine" aria-pressed="false">改我的網頁</button>
+    </div>
+  </div>
+
+  <div class="mk-view seg" id="views" role="group" aria-label="切換畫面">
+    <button type="button" data-view="edit" aria-pressed="true">編輯</button>
+    <button type="button" data-view="see" aria-pressed="false">看效果</button>
+  </div>
+
+  <div class="mk-cols" id="cols" data-view="edit">
+    <div class="mk-side">
+      <section class="card mk-box" id="newBox">
+        <h2>先挑一種開頭</h2>
+        <div class="chips" id="starts"></div>
+        <div class="mk-line"><h2>頁面的順序</h2><button type="button" class="chip undo" disabled>復原</button></div>
+        <ol class="rows" id="rows"></ol>
+        <p class="mk-empty" id="rowsEmpty">還沒有零件。挑一種開頭，或自己加。</p>
+        <button type="button" class="pill gray mk-add" id="addBtn">＋ 加一個零件</button>
+        <h2>整頁的配色</h2>
+        <div class="pals" id="pals" role="group" aria-label="整頁的配色"></div>
+        <label class="mk-field" id="easeBox"><span>出場動畫的速度感</span><select id="easeSel"></select></label>
+        <label class="mk-field"><span>跟 AI 介紹一下你自己（可以不寫）</span><textarea id="about" rows="3" placeholder="例如：我開一間陶藝教室，叫小島工作室，在台南，週末開課。"></textarea></label>
+      </section>
+
+      <section class="card mk-box" id="mineBox" hidden>
+        <div id="pasteBox">
+          <h2>貼上你的網頁</h2>
+          <p class="mk-note">貼 HTML 程式碼，不是網址。內容只留在你的瀏覽器裡，不會傳給我們。</p>
+          <textarea id="src" rows="8" spellcheck="false" aria-label="網頁的 HTML 程式碼" placeholder="<!doctype html>&#10;<html>&#10;..."></textarea>
+          <p class="mk-err" id="srcErr" role="alert"></p>
+          <div class="btns"><button type="button" class="pill dark" id="srcGo">開始改</button><button type="button" class="pill gray" id="srcFile">打開檔案</button><button type="button" class="pill gray" id="srcDemo">先用範例試試</button></div>
+          <input type="file" id="file" accept=".html,.htm,text/html" hidden>
+        </div>
+        <div id="changeBox" hidden>
+          <div class="mk-line"><h2>要改的地方</h2><button type="button" class="chip undo" disabled>復原</button></div>
+          <p class="mk-note" id="pickHint">在畫面上點一下想改的地方。</p>
+          <select id="places" aria-label="從清單選要改的地方"></select>
+          <div class="mk-target" id="target" hidden>
+            <b id="tName"></b>
+            <div class="chips"><button type="button" class="chip" id="tUp">選大一點的範圍</button></div>
+            <p class="mk-note">推薦給這裡的零件</p>
+            <div class="chips" id="tTips"></div>
+            <button type="button" class="chip" id="tMore">看全部零件</button>
+          </div>
+          <ol class="rows" id="changes"></ol>
+          <p class="mk-note" id="mineNote" hidden></p>
+          <label class="mk-check"><input type="checkbox" id="attach" checked><span>把我的網頁一起複製給 AI。如果你的 AI 已經看得到檔案，可以不勾。</span></label>
+          <button type="button" class="chip" id="srcBack">換一個網頁</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="mk-main">
+      <div class="mk-bar">
+        <div class="seg" id="sizes" role="group" aria-label="預覽大小">
+          <button type="button" data-size="wide" aria-pressed="true">電腦</button>
+          <button type="button" data-size="phone" aria-pressed="false">手機</button>
+        </div>
+        <div class="seg" id="pickMode" role="group" aria-label="畫面用途" hidden>
+          <button type="button" data-pickmode="pick" aria-pressed="true">點選</button>
+          <button type="button" data-pickmode="try" aria-pressed="false">試用</button>
+        </div>
+        <button type="button" class="chip" id="again">重新播放</button>
+      </div>
+      <div class="mk-frame" id="frameBox"><iframe id="frame" title="網頁預覽" sandbox="allow-scripts allow-forms"></iframe></div>
+    </div>
+  </div>
+</main>
+
+<div class="tray mk-out" id="out" hidden>
+  <button type="button" id="outFile">下載網頁</button>
+  <button type="button" id="outCode">複製程式碼</button>
+  <button type="button" class="main" id="outAi">複製給 AI</button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<p class="sr" id="say" role="status"></p>
+
+<dialog id="addDlg" aria-labelledby="addT">
+  <div class="pd">
+    <button type="button" class="pd-close" data-close aria-label="關閉">×</button>
+    <h2 id="addT" tabindex="-1" autofocus>加一個零件</h2>
+    <input type="search" class="mk-search" id="addQ" placeholder="找零件，例如：照片、按鈕" aria-label="找零件" autocomplete="off">
+    <div class="chips" id="addCats" role="group" aria-label="分類"></div>
+    <p class="mk-note mk-count" id="addN" role="status"></p>
+    <ul class="mk-list" id="addList"></ul>
+  </div>
+</dialog>
+
+<script src="items-ux.js?v=76e244f4"></script>
+<script src="items-motion.js?v=76e244f4"></script>
+<script src="items-transition.js?v=76e244f4"></script>
+<script src="items-layout.js?v=76e244f4"></script>
+<script src="items-assets.js?v=76e244f4"></script>
+<script src="base.js?v=76e244f4"></script>
+<script src="make.js?v=76e244f4"></script>
+</body>
+</html>

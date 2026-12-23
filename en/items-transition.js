@@ -43,7 +43,7 @@ ${css}`,
     scene('tr-diagonal', 'Diagonal wipe', 'Diagonal wipe', 'Cuts across at an angle, with more energy.',
       `.tr-diagonal .b { clip-path: polygon(100% 0, 140% 0, 140% 100%, 140% 100%); transition: clip-path .9s ${EASE} }
 .tr-diagonal.on .b { clip-path: polygon(-40% 0, 140% 0, 140% 100%, 0 100%) }`, { k: 'sport diagonal' }),
-    scene('tr-iris', 'Circle reveal', 'Circle reveal', 'Opens outwards from one point, which can be the button you pressed.',
+    scene('tr-iris', 'Circle reveal', 'Circle reveal', 'A circle opens outward from the centre.',
       `.tr-iris .b { clip-path: circle(0 at 50% 50%); transition: clip-path .9s ${EASE} }
 .tr-iris.on .b { clip-path: circle(75% at 50% 50%) }`, { k: 'dark-mode circle' }),
     scene('tr-curtain', 'Curtain', 'Curtain', 'Opens from the middle to both sides, like a stage curtain.',
@@ -165,7 +165,7 @@ ${css}`,
   <button aria-expanded="false">Can I change the time?</button>
   <div><p>Yes. Just tell us before 8 pm the day before.</p></div>
 </div>`,
-      s: `.op-accordion { width: min(100% - 40px, 380px); margin: auto; padding: 4px 20px; border-radius: 22px; background: var(--card) }
+      s: `.op-accordion { width: min(100% - 40px, 380px); margin: auto; padding: 4px 20px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033 }
 .op-accordion button { display: flex; justify-content: space-between; width: 100%; padding: 14px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer }
 .op-accordion button::after { content: "+"; font-size: 24px; line-height: 1; transition: transform .3s }
 .op-accordion button[aria-expanded=true]::after { transform: rotate(45deg) }
@@ -227,7 +227,7 @@ ${css}`,
         const box = root.querySelector('.op-sheet');
         box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => box.classList.toggle('on')));
       } },
-    { id: 'op-menu', n: 'Dropdown menu', e: 'Dropdown menu', d: 'Grows from under the button, with options appearing in turn.', k: 'menu navigation', toggle: 1,
+    { id: 'op-menu', n: 'Dropdown menu', e: 'Dropdown menu', d: 'Grows from under the button and closes once you choose.', k: 'menu navigation', toggle: 1,
       h: `<div class="op-menu"><button aria-expanded="false">Sort by ▾</button><ul><li>Newest</li><li>Most liked</li><li>Price: low to high</li></ul></div>`,
       s: `.op-menu { width: fit-content; position: relative; height: 170px }
 .op-menu button { ${BTN} }

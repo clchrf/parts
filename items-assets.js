@@ -211,7 +211,7 @@ window.LIB = window.LIB || [];
 .sh-corner img { display: block; width: 180px; aspect-ratio: 3/2; object-fit: cover }` },
     { id: 'sh-ribbon', n: '角落緞帶', e: 'Corner ribbon', d: '斜斜掛在卡片角落，標示推薦或售完。', k: '推薦 售完 標籤',
       h: `<div class="sh-ribbon" data-tag="推薦"><b>四堂課程</b></div>`,
-      s: `.sh-ribbon { position: relative; display: grid; place-items: center; width: 210px; height: 130px; overflow: hidden; border-radius: 22px; background: var(--card) }
+      s: `.sh-ribbon { position: relative; display: grid; place-items: center; width: 210px; height: 130px; overflow: hidden; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033 }
 .sh-ribbon::after { content: attr(data-tag); position: absolute; right: -36px; top: 18px; width: 136px; padding: 4px 0; background: #ff5a3c; color: #fff; font-size: 14px; font-weight: 700; text-align: center; transform: rotate(45deg) }` },
     { id: 'sh-confetti', n: '灑花', e: 'Confetti', d: '按下後彩色紙片往外噴，完成大事時用一次。', k: '慶祝 彩帶 完成', toggle: 1,
       h: `<button class="sh-confetti">完成了！</button>`,
@@ -237,13 +237,13 @@ window.LIB = window.LIB || [];
 
   /* ---------- 線條圖示（點一下複製單一個 SVG） ---------- */
   const icons = {
-    ui: ['ic-ui', '介面圖示', 'Interface icons', '搜尋、選單、設定這些每個網站都會用到的。', '搜尋 設定 首頁 選單 icon', {
+    ui: ['ic-ui', '介面圖示', 'Interface icons', '搜尋、選單、關閉這些每個網站都會用到的，一共 8 個。', '搜尋 設定 首頁 選單 icon', {
       首頁: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', 搜尋: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5', 選單: 'M4 7h16M4 12h16M4 17h16', 關閉: 'M6 6l12 12M18 6 6 18',
       加入: 'M12 5v14M5 12h14', 打勾: 'm5 12.5 4.5 4.5L19 7.5', 使用者: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20c.8-4 4-5.5 7.5-5.5s6.7 1.5 7.5 5.5', 調整: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 5.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM9 13.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z' }],
-    go: ['ic-go', '動作圖示', 'Action icons', '下載、分享、複製和各種箭頭。', '箭頭 下載 上傳 分享 複製 icon', {
+    go: ['ic-go', '動作圖示', 'Action icons', '下載、分享、複製和各種箭頭，一共 8 個。', '箭頭 下載 上傳 分享 複製 icon', {
       往右: 'M5 12h14M13 6l6 6-6 6', 外部連結: 'M7 17 17 7M9 7h8v8', 展開: 'm6 9.5 6 6 6-6', 下載: 'M12 4v11M7 11l5 5 5-5M5 20h14',
       上傳: 'M12 16V5M7 9l5-5 5 5M5 20h14', 分享: 'M8 11H6v9h12v-9h-2M12 15V3.5M8.5 7 12 3.5 15.5 7', 複製: 'M9 9h10v11H9zM15 9V4H5v11h4', 重播: 'M5 12a7 7 0 1 0 2.3-5.2M5 4v4h4' }],
-    life: ['ic-life', '生活圖示', 'Everyday icons', '時間、地點、咖啡、愛心，介紹活動和店家用。', '地點 時間 日曆 咖啡 愛心 icon', {
+    life: ['ic-life', '生活圖示', 'Everyday icons', '時間、地點、咖啡、愛心等 8 個，介紹活動和店家用。', '地點 時間 日曆 咖啡 愛心 icon', {
       時間: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.5l3 2', 日曆: 'M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7', 地點: 'M12 21c5-5.5 7-8.5 7-11.5A7 7 0 0 0 5 9.5C5 12.5 7 15.5 12 21zM12 7.3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z', 信件: 'M4 6h16v12H4zM4 7l8 6.5L20 7',
       咖啡: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2.5M12.5 3.5v2.5', 愛心: 'M12 20S4 15.3 4 9.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.4C20 15.3 12 20 12 20z', 照片: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 7.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z', 燈泡: 'M9 17.5h6M10 20.5h4M12 3.5a5.8 5.8 0 0 0-3.5 10.4c.5.400.7 1 .7 1.6h5.6c0-.600.2-1.200.7-1.6A5.8 5.8 0 0 0 12 3.5z' }]
   };
@@ -252,7 +252,7 @@ window.LIB = window.LIB || [];
     id, n, e, d: d + '點一個就複製那個 SVG。', k,
     h: `<div class="${id}">\n${Object.entries(set).map(([name, p]) => `  <button data-copy='${one(p)}' aria-label="${name}" title="${name}">${one(p)}</button>`).join('\n')}\n</div>`,
     s: `.${id} { display: grid; grid-template-columns: repeat(4, 56px); gap: 10px }
-.${id} button { display: grid; place-items: center; height: 56px; padding: 0; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); cursor: pointer }
+.${id} button { display: grid; place-items: center; height: 56px; padding: 0; border: 0; border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px #0000000f, 0 12px 28px -14px #00000033; color: var(--ink); cursor: pointer }
 .${id} button:hover { background: var(--line) }
 .${id} svg { width: 26px }`
   })));
