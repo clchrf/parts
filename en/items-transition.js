@@ -10,7 +10,7 @@ window.LIB = window.LIB || [];
   <img class="a" src="photo-1.svg" alt="">
   <img class="b" src="photo-2.svg" alt="">${more.h || ''}
 </div>`,
-    s: `${more.pre || ''}.${id} { position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden; cursor: pointer${more.box || ''} }
+    s: `${more.pre || ''}.${id} { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden; cursor: pointer${more.box || ''} }
 .${id} img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 ${css}`,
     j: more.j
@@ -119,7 +119,7 @@ ${css}`,
   add('page', [
     { id: 'tr-shared', n: 'Shared element (FLIP)', e: 'Shared element (FLIP)', d: 'Click a thumbnail and it grows into the large photo, so nobody gets lost.', k: 'shared-element album expand morph', toggle: 1, full: 1,
       h: `<div class="tr-shared"><img src="photo-3.svg" alt="Coffee cup"></div>`,
-      s: `.tr-shared { width: 100%; height: 100%; min-height: 200px; padding: 20px; cursor: pointer }
+      s: `.tr-shared { width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; padding: 20px; cursor: pointer }
 .tr-shared img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 22px }
 .tr-shared.on img { width: 100%; height: 100% }`,
       j(root) {
@@ -136,7 +136,7 @@ ${css}`,
       } },
     { id: 'tr-native', n: 'Cross-document view transition', e: 'Cross-document view transition', d: 'Two lines of CSS give you a transition even when the address really changes.', k: 'page-change view transition flicker MPA', toggle: 1, full: 1,
       h: `<div class="tr-native"><section>Home</section><section>Work page</section></div>`,
-      s: `.tr-native { position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden; cursor: pointer }
+      s: `.tr-native { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden; cursor: pointer }
 .tr-native section { position: absolute; inset: 18px; display: grid; place-items: center; border-radius: 22px; background: var(--card); font-size: 26px; font-weight: 700; transition: opacity .35s, transform .35s }
 .tr-native section + section, .tr-native.on section { opacity: 0; transform: translateX(30px) }
 .tr-native.on section { transform: translateX(-30px) }
@@ -182,7 +182,7 @@ ${css}`,
   <button>Delete album</button>
   <div class="back"><div role="dialog" aria-label="Confirm"><b>Really delete it?</b><button>Not now</button></div></div>
 </div>`,
-      s: `.op-modal { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px }
+      s: `.op-modal { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3 }
 .op-modal button { ${BTN} }
 .op-modal .back {
   position: absolute; inset: 0; display: grid; place-items: center; background: #0000008c;
@@ -200,7 +200,7 @@ ${css}`,
       }, b: 'On a live site, use <dialog> and showModal() for the wrapper. Esc to close and focus are then handled for you.' },
     { id: 'op-drawer', n: 'Drawer', e: 'Drawer', d: 'Slides out from the right. Good for baskets and filters.', k: 'sidebar basket menu', full: 1, toggle: 1,
       h: `<div class="op-drawer"><button>Open basket</button><aside><b>Basket</b><span>Clay cup × 1</span><button>Close</button></aside></div>`,
-      s: `.op-drawer { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.op-drawer { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .op-drawer button { ${BTN} }
 .op-drawer aside {
   position: absolute; inset: 0 0 0 auto; display: grid; align-content: start; justify-items: start; gap: 10px;
@@ -214,7 +214,7 @@ ${css}`,
       } },
     { id: 'op-sheet', n: 'Bottom sheet', e: 'Bottom sheet', d: 'Slides up from the bottom on phones, within reach of the thumb.', k: 'mobile menu share', full: 1, toggle: 1,
       h: `<div class="op-sheet"><button>Share</button><div><i></i><b>Share with friends</b><button>Copy link</button></div></div>`,
-      s: `.op-sheet { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.op-sheet { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .op-sheet button { ${BTN} }
 .op-sheet div {
   position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 14px; padding: 12px 24px 24px;
@@ -229,7 +229,7 @@ ${css}`,
       } },
     { id: 'op-menu', n: 'Dropdown menu', e: 'Dropdown menu', d: 'Grows from under the button, with options appearing in turn.', k: 'menu navigation', toggle: 1,
       h: `<div class="op-menu"><button aria-expanded="false">Sort by ▾</button><ul><li>Newest</li><li>Most liked</li><li>Price: low to high</li></ul></div>`,
-      s: `.op-menu { position: relative; height: 170px }
+      s: `.op-menu { width: fit-content; position: relative; height: 170px }
 .op-menu button { ${BTN} }
 .op-menu ul {
   position: absolute; left: 0; top: 52px; min-width: 170px; margin: 0; padding: 6px; list-style: none;
@@ -248,7 +248,7 @@ ${css}`,
       h: `<div class="op-tabs" style="--n:3">
   <button aria-pressed="true">All</button><button aria-pressed="false">Work</button><button aria-pressed="false">Articles</button>
 </div>`,
-      s: `.op-tabs { --at: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), 84px); padding: 4px; border-radius: 999px; background: var(--fill) }
+      s: `.op-tabs { width: fit-content; --at: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), 84px); padding: 4px; border-radius: 999px; background: var(--fill) }
 .op-tabs::before {
   content: ""; position: absolute; inset: 4px auto 4px 4px; width: 84px; border-radius: 999px; background: var(--card);
   box-shadow: 0 1px 4px #00000033; transform: translateX(calc(var(--at) * 100%)); transition: transform .35s cubic-bezier(.2,.9,.3,1.1);

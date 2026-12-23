@@ -46,20 +46,22 @@ function jsOf(it) {
 }
 function codeOf(it, o = {}) {
   if (it.code) return { html: it.code.html || '', css: it.code.css || '', js: it.code.js || '' };
-  const photo = s => s.replace(/photo-(\d)\.svg/g, 'photo-$1.jpg');
+  const photo = s => s.replace(/photo-(\d)\.svg/g, 'https://parts.clchrf.com/../img/photo-$1.svg');
   let css = photo(tune(it.s, o.speed));
+  if (it.tile) css = `/* A sample box. Remove this once you add your own content */\n.${it.id} { display: grid; place-items: center; width: 136px; height: 98px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000a, 0 14px 34px -14px #00000029 }\n\n${css}`;
   const used = Object.keys(TOKENS).filter(t => css.includes(`var(--${t})`) || it.h.includes(`var(--${t})`));
   if (used.length) css = `/* Change colours here */\n:root {\n${used.map(t => `  --${t}: ${t === 'link' && o.accent || TOKENS[t]};`).join('\n')}\n}\n\n${css}`;
   css = `*, ::before, ::after { box-sizing: border-box }\n${css}`;
   if (moves(it)) css += `\n\n/* Motion makes some people dizzy. Nothing moves when the system is set to reduce motion */\n@media (prefers-reduced-motion: reduce) {\n  .${it.id}, .${it.id} *, .${it.id}::before, .${it.id}::after { animation: none !important; transition: none !important }\n}`;
-  return { html: photo(it.h), css, js: jsOf(it) };
+  return { html: photo(it.h).replace(/ data-copy='[^']*'/g, ''), css, js: jsOf(it) };
 }
 const joinCode = c => [c.html, c.css && `<style>\n${c.css}\n</style>`, c.js && `<script>\n${c.js}\n</script>`].filter(Boolean).join('\n\n');
 const usesPhoto = it => /photo-\d/.test(it.h + it.s);
 function notes(it) {
   return [
-    it.c === 'color' ? 'Replace the colours on my page with this set according to their purpose, and check that text stays readable.' : 'You may rename the classes, but don’t affect styles elsewhere on my page.',
-    usesPhoto(it) && 'Replace the images with photos from my page and add image descriptions (alt).',
+    it.c === 'color' ? 'Replace the colours on my page with this set according to their purpose, and check that text stays readable.' : it.c === 'ease' ? 'This is the timing of a movement, not a new component. Apply it to the movement at the place I named.' : 'You may rename the classes, but don’t affect styles elsewhere on my page.',
+    usesPhoto(it) && 'The images are samples. Replace them with photos from my page and add alt text.',
+    it.tile && 'The white box is only a sample. Just apply the motion to the place I named.',
     moves(it) && it.c !== 'ease' && 'Keep the “reduce motion” setting.',
     it.b
   ].filter(Boolean).map(s => '- ' + s).join('\n');
@@ -94,7 +96,7 @@ Please use this code as a reference:
 \`\`\`html
 ${joinCode(codeOf(it, o))}
 \`\`\``;
-const promptAll = list => `Please add these ${list.length} effects to my web page. Keep one consistent style, avoid class name clashes, and keep the “reduce motion” setting.
+const promptAll = list => `Please add the ${list.length} effects below to my web page. Keep one consistent style across the page, avoid clashing class names, and keep the reduced-motion settings. Replace the sample images and white boxes with my own content.
 ${list.map((it, i) => `
 ## ${i + 1}. ${nameOf(it)}
 ${it.say ? uxAsk(it) : `What it looks like: ${it.d}

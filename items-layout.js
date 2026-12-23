@@ -7,7 +7,7 @@ window.LIB = window.LIB || [];
   add('photo', [
     { id: 'ph-kenburns', n: '緩慢推近', e: 'Ken Burns', d: '照片慢慢放大平移，靜態圖也有生命。', k: '紀錄片 封面 推鏡', loop: 1, full: 1,
       h: `<div class="ph-kenburns"><img src="photo-1.svg" alt="山景"></div>`,
-      s: `.ph-kenburns { width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.ph-kenburns { width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .ph-kenburns img { display: block; width: 100%; height: 100%; object-fit: cover; animation: ph-kenburns 14s ease-in-out infinite alternate }
 @keyframes ph-kenburns { to { transform: scale(1.3) translate(-5%, 3%) } }` },
     { id: 'ph-compare', n: '前後對比', e: 'Before / after slider', d: '左右拖曳比較修改前後，改造類作品必用。', k: '拖曳 比較 修圖', full: 1,
@@ -15,7 +15,7 @@ window.LIB = window.LIB || [];
   <img src="photo-4.svg" alt="修改後"><img src="photo-4.svg" alt="修改前">
   <input type="range" value="50" aria-label="左右拖曳比較">
 </div>`,
-      s: `.ph-compare { --at: 50%; position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.ph-compare { --at: 50%; position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .ph-compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 .ph-compare img + img { filter: grayscale(1) contrast(.8); clip-path: inset(0 calc(100% - var(--at)) 0 0) }
 .ph-compare::after { content: "↔"; position: absolute; top: 50%; left: var(--at); width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #fff; color: #1d1d1f; text-align: center; line-height: 44px; font-weight: 700; box-shadow: 0 0 0 100vmax transparent, 0 4px 16px #00000066; pointer-events: none }
@@ -28,22 +28,22 @@ window.LIB = window.LIB || [];
       } },
     { id: 'ph-color', n: '黑白變彩色', e: 'Grayscale to color', d: '平常黑白，滑過才上色，團隊照片牆很整齊。', k: '灰階 滑過 團隊', full: 1,
       h: `<img class="ph-color" src="photo-3.svg" alt="咖啡杯">`,
-      s: `.ph-color { display: block; width: 100%; height: 100%; min-height: 200px; object-fit: cover; filter: grayscale(1); transition: filter .5s, scale .8s cubic-bezier(.2,.7,.2,1) }
+      s: `.ph-color { display: block; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; object-fit: cover; filter: grayscale(1); transition: filter .5s, scale .8s cubic-bezier(.2,.7,.2,1) }
 .ph-color:hover { filter: none; scale: 1.05 }` },
     { id: 'ph-duotone', n: '雙色調', e: 'Duotone', d: '整張圖只剩兩個顏色，不同照片也能看起來同一套。', k: '統一 品牌色 海報', full: 1,
       h: `<div class="ph-duotone"><img src="photo-2.svg" alt="夜景"></div>`,
-      s: `.ph-duotone { position: relative; width: 100%; height: 100%; min-height: 200px; background: #ff7a59; isolation: isolate }
+      s: `.ph-duotone { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; background: #ff7a59; isolation: isolate }
 .ph-duotone img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.3); mix-blend-mode: multiply }
 .ph-duotone::after { content: ""; position: absolute; inset: 0; background: #2b1a6b; mix-blend-mode: lighten }` },
     { id: 'ph-scrim', n: '照片上放字', e: 'Gradient scrim', d: '底部加一層由淡到深的黑，白字就看得清楚。', k: '遮罩 封面 文字 對比', full: 1,
       h: `<figure class="ph-scrim"><img src="photo-1.svg" alt="山景"><figcaption><b>清晨五點的山</b>走三個小時才看得到</figcaption></figure>`,
-      s: `.ph-scrim { position: relative; width: 100%; height: 100%; min-height: 200px; margin: 0 }
+      s: `.ph-scrim { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; margin: 0 }
 .ph-scrim img { display: block; width: 100%; height: 100%; object-fit: cover }
 .ph-scrim figcaption { position: absolute; inset: auto 0 0; padding: 70px 22px 18px; color: #fff; font-size: 14px; background: linear-gradient(transparent, #000000c7) }
 .ph-scrim b { display: block; font-size: 24px; line-height: 1.3 }` },
     { id: 'ph-glass', n: '毛玻璃說明', e: 'Frosted caption', d: '說明放在霧面玻璃上，看得到後面的顏色。', k: '玻璃擬態 霧面', full: 1,
       h: `<figure class="ph-glass"><img src="photo-4.svg" alt="海邊"><figcaption>週末去海邊</figcaption></figure>`,
-      s: `.ph-glass { position: relative; width: 100%; height: 100%; min-height: 200px; margin: 0 }
+      s: `.ph-glass { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; margin: 0 }
 .ph-glass img { display: block; width: 100%; height: 100%; object-fit: cover }
 .ph-glass figcaption {
   position: absolute; left: 16px; bottom: 16px; padding: 10px 18px; border-radius: 999px; color: #14323f; font-size: 15px; font-weight: 600;
@@ -51,7 +51,7 @@ window.LIB = window.LIB || [];
 }` },
     { id: 'ph-slide', n: '說明滑上來', e: 'Caption slide up', d: '滑過圖片時，文字從下面滑上來。', k: '滑過 作品集 說明', full: 1,
       h: `<figure class="ph-slide" tabindex="0"><img src="photo-3.svg" alt="咖啡杯"><figcaption><b>陶杯</b>手捏，每個都不一樣</figcaption></figure>`,
-      s: `.ph-slide { position: relative; width: 100%; height: 100%; min-height: 200px; margin: 0; overflow: hidden }
+      s: `.ph-slide { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; margin: 0; overflow: hidden }
 .ph-slide img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.7,.2,1) }
 .ph-slide figcaption { position: absolute; inset: auto 0 0; padding: 16px 22px; background: var(--card); font-size: 14px; transform: translateY(100%); transition: transform .45s cubic-bezier(.2,.7,.2,1) }
 .ph-slide b { display: block; font-size: 18px }
@@ -66,7 +66,7 @@ window.LIB = window.LIB || [];
       s: `.ph-arch { width: 128px; height: 176px; object-fit: cover; object-position: 78% 50%; border-radius: 999px 999px 14px 14px; outline: 2px solid var(--ink); outline-offset: 7px }` },
     { id: 'ph-polaroid', n: '拍立得疊放', e: 'Polaroid stack', d: '幾張照片歪歪疊在一起，滑過會散開。', k: '相片 回憶 疊',
       h: `<div class="ph-polaroid"><img src="photo-2.svg" alt="夜景"><img src="photo-4.svg" alt="海邊"><img src="photo-1.svg" alt="山"></div>`,
-      s: `.ph-polaroid { display: grid; place-items: center; padding: 10px 70px }
+      s: `.ph-polaroid { width: fit-content; display: grid; place-items: center; padding: 10px 70px }
 .ph-polaroid img {
   grid-area: 1/1; width: 132px; aspect-ratio: 1; object-fit: cover; border: solid #fff; border-width: 9px 9px 28px;
   box-shadow: 0 10px 24px -8px #00000066; transition: transform .45s cubic-bezier(.2,1.3,.4,1);
@@ -77,14 +77,14 @@ window.LIB = window.LIB || [];
 .ph-polaroid:hover img:nth-child(2) { transform: rotate(13deg) translateX(66px) }` },
     { id: 'ph-slices', n: '切片錯位', e: 'Sliced image', d: '一張圖切成幾條，高低錯開排。', k: '分割 條 拼圖',
       h: `<div class="ph-slices"><i></i><i></i><i></i><i></i></div>`,
-      s: `.ph-slices { display: grid; grid-template-columns: repeat(4, 58px); gap: 8px }
+      s: `.ph-slices { width: fit-content; display: grid; grid-template-columns: repeat(4, 58px); gap: 8px }
 .ph-slices i { height: 142px; border-radius: 14px; background: url(photo-1.svg) 0 50% / auto 100% }
 .ph-slices i:nth-child(2) { background-position: 28% 50%; translate: 0 16px }
 .ph-slices i:nth-child(3) { background-position: 56% 50%; translate: 0 -10px }
 .ph-slices i:nth-child(4) { background-position: 84% 50%; translate: 0 10px }` },
     { id: 'ph-grain', n: '底片顆粒', e: 'Film grain', d: '加一層細細的雜點和暗角，像底片拍的。', k: '復古 雜訊 質感', full: 1,
       h: `<div class="ph-grain"><img src="photo-3.svg" alt="咖啡杯"></div>`,
-      s: `.ph-grain { position: relative; width: 100%; height: 100%; min-height: 200px }
+      s: `.ph-grain { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3 }
 .ph-grain img { display: block; width: 100%; height: 100%; object-fit: cover; filter: sepia(.28) contrast(1.08) saturate(.9) }
 .ph-grain::before { content: ""; position: absolute; z-index: 1; inset: 0; background: radial-gradient(transparent 45%, #0000008c) }
 .ph-grain::after {
@@ -110,7 +110,7 @@ window.LIB = window.LIB || [];
 .ty-quote::before { content: "“"; position: absolute; left: -6px; top: -18px; color: var(--link); font: 700 130px/1 Georgia, serif }` },
     { id: 'ty-number', n: '數字當主角', e: 'Big number', d: '數字放很大，旁邊小字說明它是什麼。', k: '統計 成果 數據', z: .7,
       h: `<div class="ty-number"><b>92<small>%</small></b><p>的人第一次就完成報名</p></div>`,
-      s: `.ty-number { display: flex; align-items: end; gap: 20px }
+      s: `.ty-number { width: fit-content; display: flex; align-items: end; gap: 20px }
 .ty-number b { font-size: 150px; line-height: .85; letter-spacing: -.05em }
 .ty-number small { font-size: .45em; letter-spacing: 0 }
 .ty-number p { max-width: 6.5em; margin: 0; color: var(--ink-2); font-size: 20px; font-weight: 500; line-height: 1.4 }` },
@@ -121,12 +121,14 @@ window.LIB = window.LIB || [];
 .ty-vertical p { margin: 0 18px 0 0; padding-top: 34px; color: var(--ink-2); font-size: 17px; letter-spacing: .1em; line-height: 2 }` },
     { id: 'ty-overlap', n: '標題壓在圖上', e: 'Overlapping title', d: '標題一半在圖上、一半在外面，有層次。', k: '重疊 雜誌 時尚', z: .6,
       h: `<div class="ty-overlap"><img src="photo-2.svg" alt="夜景"><h2>城市<br>睡著以後</h2></div>`,
-      s: `.ty-overlap { position: relative; padding: 0 0 46px 120px }
+      s: `.ty-overlap { width: fit-content; position: relative; padding: 0 0 46px 120px }
 .ty-overlap img { display: block; width: 380px; aspect-ratio: 8/5; object-fit: cover; border-radius: 22px }
-.ty-overlap h2 { position: absolute; left: 0; bottom: 0; margin: 0; font-size: 72px; line-height: 1.1; letter-spacing: -.03em; color: #fff; mix-blend-mode: difference }` },
+.ty-overlap h2 { position: absolute; left: 0; bottom: 0; margin: 0; font-size: 72px; line-height: 1.1; letter-spacing: -.03em; color: #fff; mix-blend-mode: difference }
+/* 網頁要有底色，圖片外面的字才看得到 */
+:where(body) { background: #fff }` },
     { id: 'ty-ghost', n: '背景大字', e: 'Ghost lettering', d: '後面放超大的淡色字，前面放正常標題。', k: '層次 裝飾 英文', full: 1,
       h: `<div class="ty-ghost" data-word="STUDIO"><h2>我們的工作室</h2></div>`,
-      s: `.ty-ghost { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.ty-ghost { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .ty-ghost::before { content: attr(data-word); position: absolute; font-size: 104px; font-weight: 900; letter-spacing: -.05em; color: var(--ink); opacity: .08 }
 .ty-ghost h2 { position: relative; margin: 0; font-size: 30px }` },
     { id: 'ty-wrap', n: '文字繞著圖', e: 'Shape outside', d: '文字沿著圓形排，不再是方方正正。', k: '繞排 圓形 雜誌', z: .72,
@@ -136,7 +138,7 @@ window.LIB = window.LIB || [];
 .ty-wrap p { margin: 0 }` },
     { id: 'ty-ruby', n: '注音標註', e: 'Ruby text', d: '在字的上面放注音或讀音，HTML 原生就有。', k: '注音 拼音 日文 兒童',
       h: `<p class="ty-ruby"><ruby>青<rt>ㄑㄧㄥ</rt></ruby><ruby>蛙<rt>ㄨㄚ</rt></ruby><ruby>跳<rt>ㄊㄧㄠˋ</rt></ruby></p>`,
-      s: `.ty-ruby { margin: 0; font-size: 54px; font-weight: 700; letter-spacing: .14em; line-height: 1.7 }
+      s: `.ty-ruby { width: fit-content; margin: 0; font-size: 54px; font-weight: 700; letter-spacing: .14em; line-height: 1.7 }
 .ty-ruby rt { color: var(--link); font-size: .27em; font-weight: 500; letter-spacing: 0 }` },
     { id: 'ty-spec', n: '規格列表', e: 'Definition rows', d: '左邊名稱、右邊內容，用細線分開。', k: '表格 資訊 細線', z: .8,
       h: `<dl class="ty-spec"><div><dt>時間</dt><dd>週六 14:00</dd></div><div><dt>地點</dt><dd>二樓教室</dd></div><div><dt>費用</dt><dd>900 元</dd></div></dl>`,
@@ -152,7 +154,7 @@ window.LIB = window.LIB || [];
 .ty-columns p { margin: 0; columns: 2; column-gap: 36px; column-rule: 1px solid var(--line); font-size: 17px; line-height: 1.75 }` },
     { id: 'ty-steps', n: '步驟編號', e: 'Numbered steps', d: '有先後順序時才編號，用 CSS 自動算。', k: '步驟 流程 清單', z: .78,
       h: `<ol class="ty-steps"><li>選一個喜歡的日期</li><li>填名字和電話</li><li>收到確認信就完成</li></ol>`,
-      s: `.ty-steps { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: n; font-size: 20px; font-weight: 600 }
+      s: `.ty-steps { width: fit-content; display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: n; font-size: 20px; font-weight: 600 }
 .ty-steps li { display: flex; align-items: center; gap: 16px; counter-increment: n }
 .ty-steps li::before { content: counter(n); flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--btn); color: var(--btn-ink); text-align: center; line-height: 42px }` }
   ]);

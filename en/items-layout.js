@@ -6,7 +6,7 @@ window.LIB = window.LIB || [];
   add('photo', [
     { id: 'ph-kenburns', n: 'Ken Burns', e: 'Ken Burns', d: 'The photo slowly zooms and pans, bringing a still picture to life.', k: 'documentary cover zoom', loop: 1, full: 1,
       h: `<div class="ph-kenburns"><img src="photo-1.svg" alt="Mountain view"></div>`,
-      s: `.ph-kenburns { width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.ph-kenburns { width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .ph-kenburns img { display: block; width: 100%; height: 100%; object-fit: cover; animation: ph-kenburns 14s ease-in-out infinite alternate }
 @keyframes ph-kenburns { to { transform: scale(1.3) translate(-5%, 3%) } }` },
     { id: 'ph-compare', n: 'Before / after slider', e: 'Before / after slider', d: 'Drag left and right to compare before and after. A must for makeover work.', k: 'drag compare retouch', full: 1,
@@ -14,7 +14,7 @@ window.LIB = window.LIB || [];
   <img src="photo-4.svg" alt="After"><img src="photo-4.svg" alt="Before">
   <input type="range" value="50" aria-label="Drag to compare">
 </div>`,
-      s: `.ph-compare { --at: 50%; position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.ph-compare { --at: 50%; position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .ph-compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 .ph-compare img + img { filter: grayscale(1) contrast(.8); clip-path: inset(0 calc(100% - var(--at)) 0 0) }
 .ph-compare::after { content: "↔"; position: absolute; top: 50%; left: var(--at); width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #fff; color: #1d1d1f; text-align: center; line-height: 44px; font-weight: 700; box-shadow: 0 0 0 100vmax transparent, 0 4px 16px #00000066; pointer-events: none }
@@ -27,22 +27,22 @@ window.LIB = window.LIB || [];
       } },
     { id: 'ph-color', n: 'Grayscale to color', e: 'Grayscale to color', d: 'Black and white until you hover, which keeps a team photo wall tidy.', k: 'greyscale hover team', full: 1,
       h: `<img class="ph-color" src="photo-3.svg" alt="Coffee cup">`,
-      s: `.ph-color { display: block; width: 100%; height: 100%; min-height: 200px; object-fit: cover; filter: grayscale(1); transition: filter .5s, scale .8s cubic-bezier(.2,.7,.2,1) }
+      s: `.ph-color { display: block; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; object-fit: cover; filter: grayscale(1); transition: filter .5s, scale .8s cubic-bezier(.2,.7,.2,1) }
 .ph-color:hover { filter: none; scale: 1.05 }` },
     { id: 'ph-duotone', n: 'Duotone', e: 'Duotone', d: 'Only two colours remain, so different photos look like one set.', k: 'unified brand-colour poster', full: 1,
       h: `<div class="ph-duotone"><img src="photo-2.svg" alt="Night view"></div>`,
-      s: `.ph-duotone { position: relative; width: 100%; height: 100%; min-height: 200px; background: #ff7a59; isolation: isolate }
+      s: `.ph-duotone { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; background: #ff7a59; isolation: isolate }
 .ph-duotone img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.3); mix-blend-mode: multiply }
 .ph-duotone::after { content: ""; position: absolute; inset: 0; background: #2b1a6b; mix-blend-mode: lighten }` },
     { id: 'ph-scrim', n: 'Gradient scrim', e: 'Gradient scrim', d: 'A fade to black at the bottom keeps white text readable.', k: 'mask cover text contrast', full: 1,
       h: `<figure class="ph-scrim"><img src="photo-1.svg" alt="Mountain view"><figcaption><b>The hills at 5 am</b>A three-hour walk to get here</figcaption></figure>`,
-      s: `.ph-scrim { position: relative; width: 100%; height: 100%; min-height: 200px; margin: 0 }
+      s: `.ph-scrim { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; margin: 0 }
 .ph-scrim img { display: block; width: 100%; height: 100%; object-fit: cover }
 .ph-scrim figcaption { position: absolute; inset: auto 0 0; padding: 70px 22px 18px; color: #fff; font-size: 14px; background: linear-gradient(transparent, #000000c7) }
 .ph-scrim b { display: block; font-size: 24px; line-height: 1.3 }` },
     { id: 'ph-glass', n: 'Frosted caption', e: 'Frosted caption', d: 'The caption sits on frosted glass, with colour showing through.', k: 'glassmorphism frosted', full: 1,
       h: `<figure class="ph-glass"><img src="photo-4.svg" alt="Seaside"><figcaption>To the sea this weekend</figcaption></figure>`,
-      s: `.ph-glass { position: relative; width: 100%; height: 100%; min-height: 200px; margin: 0 }
+      s: `.ph-glass { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; margin: 0 }
 .ph-glass img { display: block; width: 100%; height: 100%; object-fit: cover }
 .ph-glass figcaption {
   position: absolute; left: 16px; bottom: 16px; padding: 10px 18px; border-radius: 999px; color: #14323f; font-size: 15px; font-weight: 600;
@@ -50,7 +50,7 @@ window.LIB = window.LIB || [];
 }` },
     { id: 'ph-slide', n: 'Caption slide up', e: 'Caption slide up', d: 'Text slides up from below when you hover over the photo.', k: 'hover portfolio caption', full: 1,
       h: `<figure class="ph-slide" tabindex="0"><img src="photo-3.svg" alt="Coffee cup"><figcaption><b>Clay cup</b>Shaped by hand, no two alike</figcaption></figure>`,
-      s: `.ph-slide { position: relative; width: 100%; height: 100%; min-height: 200px; margin: 0; overflow: hidden }
+      s: `.ph-slide { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; margin: 0; overflow: hidden }
 .ph-slide img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.7,.2,1) }
 .ph-slide figcaption { position: absolute; inset: auto 0 0; padding: 16px 22px; background: var(--card); font-size: 14px; transform: translateY(100%); transition: transform .45s cubic-bezier(.2,.7,.2,1) }
 .ph-slide b { display: block; font-size: 18px }
@@ -65,7 +65,7 @@ window.LIB = window.LIB || [];
       s: `.ph-arch { width: 128px; height: 176px; object-fit: cover; object-position: 78% 50%; border-radius: 999px 999px 14px 14px; outline: 2px solid var(--ink); outline-offset: 7px }` },
     { id: 'ph-polaroid', n: 'Polaroid stack', e: 'Polaroid stack', d: 'A few photos piled at angles that spread out on hover.', k: 'photo memory pile',
       h: `<div class="ph-polaroid"><img src="photo-2.svg" alt="Night view"><img src="photo-4.svg" alt="Seaside"><img src="photo-1.svg" alt="Mountains"></div>`,
-      s: `.ph-polaroid { display: grid; place-items: center; padding: 10px 70px }
+      s: `.ph-polaroid { width: fit-content; display: grid; place-items: center; padding: 10px 70px }
 .ph-polaroid img {
   grid-area: 1/1; width: 132px; aspect-ratio: 1; object-fit: cover; border: solid #fff; border-width: 9px 9px 28px;
   box-shadow: 0 10px 24px -8px #00000066; transition: transform .45s cubic-bezier(.2,1.3,.4,1);
@@ -76,14 +76,14 @@ window.LIB = window.LIB || [];
 .ph-polaroid:hover img:nth-child(2) { transform: rotate(13deg) translateX(66px) }` },
     { id: 'ph-slices', n: 'Sliced image', e: 'Sliced image', d: 'One picture cut into strips set at different heights.', k: 'split strip puzzle',
       h: `<div class="ph-slices"><i></i><i></i><i></i><i></i></div>`,
-      s: `.ph-slices { display: grid; grid-template-columns: repeat(4, 58px); gap: 8px }
+      s: `.ph-slices { width: fit-content; display: grid; grid-template-columns: repeat(4, 58px); gap: 8px }
 .ph-slices i { height: 142px; border-radius: 14px; background: url(photo-1.svg) 0 50% / auto 100% }
 .ph-slices i:nth-child(2) { background-position: 28% 50%; translate: 0 16px }
 .ph-slices i:nth-child(3) { background-position: 56% 50%; translate: 0 -10px }
 .ph-slices i:nth-child(4) { background-position: 84% 50%; translate: 0 10px }` },
     { id: 'ph-grain', n: 'Film grain', e: 'Film grain', d: 'Fine grain and darker corners, like a film photo.', k: 'retro noise texture', full: 1,
       h: `<div class="ph-grain"><img src="photo-3.svg" alt="Coffee cup"></div>`,
-      s: `.ph-grain { position: relative; width: 100%; height: 100%; min-height: 200px }
+      s: `.ph-grain { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3 }
 .ph-grain img { display: block; width: 100%; height: 100%; object-fit: cover; filter: sepia(.28) contrast(1.08) saturate(.9) }
 .ph-grain::before { content: ""; position: absolute; z-index: 1; inset: 0; background: radial-gradient(transparent 45%, #0000008c) }
 .ph-grain::after {
@@ -108,7 +108,7 @@ window.LIB = window.LIB || [];
 .ty-quote::before { content: "“"; position: absolute; left: -6px; top: -18px; color: var(--link); font: 700 130px/1 Georgia, serif }` },
     { id: 'ty-number', n: 'Big number', e: 'Big number', d: 'A very large number, with small text beside it saying what it is.', k: 'statistics results data', z: .7,
       h: `<div class="ty-number"><b>92<small>%</small></b><p>finish signing up on their first try</p></div>`,
-      s: `.ty-number { display: flex; align-items: end; gap: 20px }
+      s: `.ty-number { width: fit-content; display: flex; align-items: end; gap: 20px }
 .ty-number b { font-size: 150px; line-height: .85; letter-spacing: -.05em }
 .ty-number small { font-size: .45em; letter-spacing: 0 }
 .ty-number p { max-width: 6.5em; margin: 0; color: var(--ink-2); font-size: 20px; font-weight: 500; line-height: 1.4 }` },
@@ -119,12 +119,14 @@ window.LIB = window.LIB || [];
 .ty-vertical p { margin: 0 18px 0 0; padding-top: 34px; color: var(--ink-2); font-size: 17px; letter-spacing: .1em; line-height: 2 }` },
     { id: 'ty-overlap', n: 'Overlapping title', e: 'Overlapping title', d: 'The title sits half on the photo and half off it, adding layers.', k: 'overlap magazine fashion', z: .6,
       h: `<div class="ty-overlap"><img src="photo-2.svg" alt="Night view"><h2>The city<br>after dark</h2></div>`,
-      s: `.ty-overlap { position: relative; padding: 0 0 46px 120px }
+      s: `.ty-overlap { width: fit-content; position: relative; padding: 0 0 46px 120px }
 .ty-overlap img { display: block; width: 380px; aspect-ratio: 8/5; object-fit: cover; border-radius: 22px }
-.ty-overlap h2 { position: absolute; left: 0; bottom: 0; margin: 0; font-size: 72px; line-height: 1.1; letter-spacing: -.03em; color: #fff; mix-blend-mode: difference }` },
+.ty-overlap h2 { position: absolute; left: 0; bottom: 0; margin: 0; font-size: 72px; line-height: 1.1; letter-spacing: -.03em; color: #fff; mix-blend-mode: difference }
+/* The page needs a background colour, or the text outside the image will not show */
+:where(body) { background: #fff }` },
     { id: 'ty-ghost', n: 'Ghost lettering', e: 'Ghost lettering', d: 'Huge pale letters behind, with a normal heading in front.', k: 'layers decoration english', full: 1,
       h: `<div class="ty-ghost" data-word="STUDIO"><h2>Our studio</h2></div>`,
-      s: `.ty-ghost { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.ty-ghost { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .ty-ghost::before { content: attr(data-word); position: absolute; font-size: 104px; font-weight: 900; letter-spacing: -.05em; color: var(--ink); opacity: .08 }
 .ty-ghost h2 { position: relative; margin: 0; font-size: 30px }` },
     { id: 'ty-wrap', n: 'Shape outside', e: 'Shape outside', d: 'Text flows around a circle instead of a plain box.', k: 'text-wrap circular magazine', z: .72,
@@ -134,7 +136,7 @@ window.LIB = window.LIB || [];
 .ty-wrap p { margin: 0 }` },
     { id: 'ty-ruby', n: 'Ruby text', e: 'Ruby text', d: 'Puts pinyin or another reading above each character. Built into HTML.', k: 'bopomofo pinyin japanese-text children',
       h: `<p class="ty-ruby"><ruby>青<rt>qīng</rt></ruby><ruby>蛙<rt>wā</rt></ruby><ruby>跳<rt>tiào</rt></ruby></p>`,
-      s: `.ty-ruby { margin: 0; font-size: 54px; font-weight: 700; letter-spacing: .14em; line-height: 1.7 }
+      s: `.ty-ruby { width: fit-content; margin: 0; font-size: 54px; font-weight: 700; letter-spacing: .14em; line-height: 1.7 }
 .ty-ruby rt { font-family: Arial, sans-serif; color: var(--link); font-size: .27em; font-weight: 500; letter-spacing: 0 }` },
     { id: 'ty-spec', n: 'Definition rows', e: 'Definition rows', d: 'Names on the left, details on the right, with thin lines between.', k: 'table information thin-line', z: .8,
       h: `<dl class="ty-spec"><div><dt>Time</dt><dd>Sat 14:00</dd></div><div><dt>Place</dt><dd>Room 2, upstairs</dd></div><div><dt>Price</dt><dd>$30</dd></div></dl>`,
@@ -150,7 +152,7 @@ window.LIB = window.LIB || [];
 .ty-columns p { margin: 0; columns: 2; column-gap: 36px; column-rule: 1px solid var(--line); font-size: 17px; line-height: 1.75 }` },
     { id: 'ty-steps', n: 'Numbered steps', e: 'Numbered steps', d: 'Number things only when order matters. CSS counts for you.', k: 'steps process list', z: .78,
       h: `<ol class="ty-steps"><li>Pick a date you like</li><li>Enter your name and phone number</li><li>Get a confirmation email and you’re done</li></ol>`,
-      s: `.ty-steps { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: n; font-size: 20px; font-weight: 600 }
+      s: `.ty-steps { width: fit-content; display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: n; font-size: 20px; font-weight: 600 }
 .ty-steps li { display: flex; align-items: center; gap: 16px; counter-increment: n }
 .ty-steps li::before { content: counter(n); flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--btn); color: var(--btn-ink); text-align: center; line-height: 42px }` }
   ]);

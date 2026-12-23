@@ -7,7 +7,7 @@ window.LIB = window.LIB || [];
   const bg = (id, n, e, d, k, css, more = {}) => ({
     id, n, e, d, k, full: 1, ...more,
     h: more.h || `<div class="${id}"></div>`,
-    s: `${more.pre || ''}.${id} {\n  width: 100%; height: 100%; min-height: 200px;\n${css}`
+    s: `${more.pre || ''}.${id} {\n  width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3;\n${css}`
   });
   add('bg', [
     bg('bg-mesh', '彩色暈染', 'Mesh gradient', '幾團顏色糊在一起，柔和又有層次。', '漸層 夢幻 柔和',
@@ -182,10 +182,11 @@ window.LIB = window.LIB || [];
 @keyframes sh-badge { to { transform: rotate(1turn) } }` },
     { id: 'sh-bubble', n: '對話泡泡', e: 'Speech bubble', d: '一個角是尖的，像青蛙說話的框。', k: '對話 青蛙 說明',
       h: `<p class="sh-bubble">呱！今天過得好嗎？</p>`,
-      s: `.sh-bubble { margin: 0; padding: 12px 20px; border: 2px solid var(--ink); border-radius: 20px 20px 20px 5px; background: var(--card); font-size: 18px; font-weight: 600 }` },
+      s: `.sh-bubble { width: fit-content; margin: 0; padding: 12px 20px; border: 2px solid var(--ink); border-radius: 20px 20px 20px 5px; background: var(--card); font-size: 18px; font-weight: 600 }` },
     { id: 'sh-ticket', n: '票券缺口', e: 'Ticket notch', d: '兩邊各咬一口，中間是虛線。', k: '票 優惠券 活動',
       h: `<div class="sh-ticket"><b>週末市集</b><span>入場券</span></div>`,
       s: `.sh-ticket {
+  width: fit-content;
   display: grid; grid-template-columns: 170px 90px; place-items: center; height: 110px; border-radius: 16px; background: #ffc83d; color: #2b1f00; font-size: 22px;
   -webkit-mask: radial-gradient(circle at 170px 0, transparent 13px, #000 14px) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 170px 100%, transparent 13px, #000 14px) 0 100% / 100% 51% no-repeat;
   mask: radial-gradient(circle at 170px 0, transparent 13px, #000 14px) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 170px 100%, transparent 13px, #000 14px) 0 100% / 100% 51% no-repeat;
@@ -193,11 +194,12 @@ window.LIB = window.LIB || [];
 .sh-ticket span { display: grid; place-items: center; align-self: center; width: 100%; height: 62%; border-left: 2px dashed #2b1f0080; font-size: 15px }` },
     { id: 'sh-tape', n: '紙膠帶', e: 'Washi tape', d: '貼在照片或便條上方，手帳感。', k: '手帳 便利貼 膠帶',
       h: `<div class="sh-tape">記得買牛奶</div>`,
-      s: `.sh-tape { position: relative; padding: 38px 32px 28px; background: #fff3b0; color: #3d3410; font-weight: 600; transform: rotate(-2deg); box-shadow: 0 12px 22px -12px #00000066 }
+      s: `.sh-tape { width: fit-content; position: relative; padding: 38px 32px 28px; background: #fff3b0; color: #3d3410; font-weight: 600; transform: rotate(-2deg); box-shadow: 0 12px 22px -12px #00000066 }
 .sh-tape::before { content: ""; position: absolute; left: 50%; top: -14px; width: 96px; height: 28px; margin-left: -48px; background: repeating-linear-gradient(90deg, #7cc6e8cc 0 8px, #a9dcf2cc 8px 16px); transform: rotate(3deg) }` },
     { id: 'sh-corner', n: '取景框', e: 'Viewfinder corners', d: '四個角的框線，像相機對焦。', k: '相機 對焦 掃描 框',
       h: `<div class="sh-corner"><img src="photo-3.svg" alt="咖啡杯"></div>`,
       s: `.sh-corner {
+  width: fit-content;
   --c: var(--ink); padding: 14px;
   background:
     linear-gradient(var(--c) 0 0) 0 0 / 30px 4px, linear-gradient(var(--c) 0 0) 0 0 / 4px 30px,
@@ -252,8 +254,7 @@ window.LIB = window.LIB || [];
     s: `.${id} { display: grid; grid-template-columns: repeat(4, 56px); gap: 10px }
 .${id} button { display: grid; place-items: center; height: 56px; padding: 0; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); cursor: pointer }
 .${id} button:hover { background: var(--line) }
-.${id} svg { width: 26px }`,
-    code: { html: Object.entries(set).map(([name, p]) => `<!-- ${name} -->\n${one(p)}`).join('\n'), css: '/* 圖示會跟著文字顏色走，大小用 width 改 */\nsvg { width: 24px }' }
+.${id} svg { width: 26px }`
   })));
 
   const onColor = x => { const [r, g, b] = [1, 3, 5].map(i => (parseInt(x.slice(i, i + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b > .2 ? '#1d1d1f' : '#ffffff'; };
@@ -278,7 +279,7 @@ window.LIB = window.LIB || [];
     s: `.${id} { display: grid; grid-template-columns: 1.5fr 1.1fr 1.1fr 1fr 1fr; width: 100%; height: 100% }
 .${id} button { display: flex; flex-direction: column; justify-content: end; padding: 10px 0 12px 7px; border: 0; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; overflow: hidden }
 .${id} b { font-size: 11px; font-weight: 500 }`,
-    code: { html: '', css: `:root {\n  --bg: ${c[0]};      /* 底色 */\n  --text: ${c[1]};    /* 文字 */\n  --main: ${c[2]};    /* 主色：按鈕、連結 */\n  --soft: ${c[3]};    /* 輔助：卡片、分隔 */\n  --accent: ${c[4]};  /* 點綴：只用一點點 */\n}` }
+    code: { html: '', css: `:root {\n  --bg: ${c[0]};      /* 底色 */\n  --text: ${c[1]};    /* 文字 */\n  --main: ${c[2]};    /* 主色：按鈕、連結 */\n  --soft: ${c[3]};    /* 輔助：卡片、分隔 */\n  --accent: ${c[4]};  /* 點綴：只用一點點 */\n}\n\n/* 用法 */\nbody { background: var(--bg); color: var(--text) }\na { color: var(--main) }\nbutton { background: var(--main); color: ${onColor(c[2])} }` }
   })));
 
   /* ---------- 緩動曲線 ---------- */

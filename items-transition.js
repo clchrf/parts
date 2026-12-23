@@ -11,7 +11,7 @@ window.LIB = window.LIB || [];
   <img class="a" src="photo-1.svg" alt="">
   <img class="b" src="photo-2.svg" alt="">${more.h || ''}
 </div>`,
-    s: `${more.pre || ''}.${id} { position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden; cursor: pointer${more.box || ''} }
+    s: `${more.pre || ''}.${id} { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden; cursor: pointer${more.box || ''} }
 .${id} img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 ${css}`,
     j: more.j
@@ -120,7 +120,7 @@ ${css}`,
   add('page', [
     { id: 'tr-shared', n: '縮圖變大圖', e: 'Shared element (FLIP)', d: '點縮圖，它自己長成大圖，不會迷路。', k: '共享元素 相簿 展開 morph', toggle: 1, full: 1,
       h: `<div class="tr-shared"><img src="photo-3.svg" alt="咖啡杯"></div>`,
-      s: `.tr-shared { width: 100%; height: 100%; min-height: 200px; padding: 20px; cursor: pointer }
+      s: `.tr-shared { width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; padding: 20px; cursor: pointer }
 .tr-shared img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 22px }
 .tr-shared.on img { width: 100%; height: 100% }`,
       j(root) {
@@ -137,7 +137,7 @@ ${css}`,
       } },
     { id: 'tr-native', n: '換頁不閃白', e: 'Cross-document view transition', d: '兩行 CSS，讓真的換網址時也有轉場。', k: '換頁 view transition 閃 MPA', toggle: 1, full: 1,
       h: `<div class="tr-native"><section>首頁</section><section>作品頁</section></div>`,
-      s: `.tr-native { position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden; cursor: pointer }
+      s: `.tr-native { position: relative; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden; cursor: pointer }
 .tr-native section { position: absolute; inset: 18px; display: grid; place-items: center; border-radius: 22px; background: var(--card); font-size: 26px; font-weight: 700; transition: opacity .35s, transform .35s }
 .tr-native section + section, .tr-native.on section { opacity: 0; transform: translateX(30px) }
 .tr-native.on section { transform: translateX(-30px) }
@@ -184,7 +184,7 @@ ${css}`,
   <button>刪除相簿</button>
   <div class="back"><div role="dialog" aria-label="確認"><b>確定要刪除嗎？</b><button>先不要</button></div></div>
 </div>`,
-      s: `.op-modal { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px }
+      s: `.op-modal { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3 }
 .op-modal button { ${BTN} }
 .op-modal .back {
   position: absolute; inset: 0; display: grid; place-items: center; background: #0000008c;
@@ -202,7 +202,7 @@ ${css}`,
       }, b: '正式網站建議外層用 <dialog> 和 showModal()，Esc 關閉和焦點會自動處理。' },
     { id: 'op-drawer', n: '側邊抽屜', e: 'Drawer', d: '從右邊滑出來，適合購物車和篩選。', k: '側欄 購物車 選單', full: 1, toggle: 1,
       h: `<div class="op-drawer"><button>打開購物車</button><aside><b>購物車</b><span>陶杯 × 1</span><button>關閉</button></aside></div>`,
-      s: `.op-drawer { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.op-drawer { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .op-drawer button { ${BTN} }
 .op-drawer aside {
   position: absolute; inset: 0 0 0 auto; display: grid; align-content: start; justify-items: start; gap: 10px;
@@ -216,7 +216,7 @@ ${css}`,
       } },
     { id: 'op-sheet', n: '底部面板', e: 'Bottom sheet', d: '手機上從下面滑上來，拇指按得到。', k: '手機 選單 分享', full: 1, toggle: 1,
       h: `<div class="op-sheet"><button>分享</button><div><i></i><b>分享給朋友</b><button>複製連結</button></div></div>`,
-      s: `.op-sheet { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; overflow: hidden }
+      s: `.op-sheet { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3; overflow: hidden }
 .op-sheet button { ${BTN} }
 .op-sheet div {
   position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 14px; padding: 12px 24px 24px;
@@ -231,7 +231,7 @@ ${css}`,
       } },
     { id: 'op-menu', n: '下拉選單', e: 'Dropdown menu', d: '從按鈕底下長出來，選項依序出現。', k: '選單 導覽', toggle: 1,
       h: `<div class="op-menu"><button aria-expanded="false">排序方式 ▾</button><ul><li>最新</li><li>最多人喜歡</li><li>價格低到高</li></ul></div>`,
-      s: `.op-menu { position: relative; height: 170px }
+      s: `.op-menu { width: fit-content; position: relative; height: 170px }
 .op-menu button { ${BTN} }
 .op-menu ul {
   position: absolute; left: 0; top: 52px; min-width: 170px; margin: 0; padding: 6px; list-style: none;
@@ -250,7 +250,7 @@ ${css}`,
       h: `<div class="op-tabs" style="--n:3">
   <button aria-pressed="true">全部</button><button aria-pressed="false">作品</button><button aria-pressed="false">文章</button>
 </div>`,
-      s: `.op-tabs { --at: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), 84px); padding: 4px; border-radius: 999px; background: var(--fill) }
+      s: `.op-tabs { width: fit-content; --at: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), 84px); padding: 4px; border-radius: 999px; background: var(--fill) }
 .op-tabs::before {
   content: ""; position: absolute; inset: 4px auto 4px 4px; width: 84px; border-radius: 999px; background: var(--card);
   box-shadow: 0 1px 4px #00000033; transform: translateX(calc(var(--at) * 100%)); transition: transform .35s cubic-bezier(.2,.9,.3,1.1);

@@ -6,7 +6,7 @@ window.LIB = window.LIB || [];
   const bg = (id, n, e, d, k, css, more = {}) => ({
     id, n, e, d, k, full: 1, ...more,
     h: more.h || `<div class="${id}"></div>`,
-    s: `${more.pre || ''}.${id} {\n  width: 100%; height: 100%; min-height: 200px;\n${css}`
+    s: `${more.pre || ''}.${id} {\n  width: 100%; height: 100%; min-height: 200px; aspect-ratio: 5 / 3;\n${css}`
   });
   add('bg', [
     bg('bg-mesh', 'Mesh gradient', 'Mesh gradient', 'A few blobs of colour blurred together. Soft, with depth.', 'gradient dreamy soft',
@@ -180,10 +180,11 @@ window.LIB = window.LIB || [];
 @keyframes sh-badge { to { transform: rotate(1turn) } }` },
     { id: 'sh-bubble', n: 'Speech bubble', e: 'Speech bubble', d: 'A box with one sharp corner, as if the frog is talking.', k: 'conversation frog caption',
       h: `<p class="sh-bubble">Ribbit! How was your day?</p>`,
-      s: `.sh-bubble { margin: 0; padding: 12px 20px; border: 2px solid var(--ink); border-radius: 20px 20px 20px 5px; background: var(--card); font-size: 18px; font-weight: 600 }` },
+      s: `.sh-bubble { width: fit-content; margin: 0; padding: 12px 20px; border: 2px solid var(--ink); border-radius: 20px 20px 20px 5px; background: var(--card); font-size: 18px; font-weight: 600 }` },
     { id: 'sh-ticket', n: 'Ticket notch', e: 'Ticket notch', d: 'A bite out of each side and a dashed line in the middle.', k: 'ticket coupon event',
       h: `<div class="sh-ticket"><b>Open day</b><span>Admit one</span></div>`,
       s: `.sh-ticket {
+  width: fit-content;
   display: grid; grid-template-columns: 170px 90px; place-items: center; height: 110px; border-radius: 16px; background: #ffc83d; color: #2b1f00; font-size: 22px;
   -webkit-mask: radial-gradient(circle at 170px 0, transparent 13px, #000 14px) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 170px 100%, transparent 13px, #000 14px) 0 100% / 100% 51% no-repeat;
   mask: radial-gradient(circle at 170px 0, transparent 13px, #000 14px) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 170px 100%, transparent 13px, #000 14px) 0 100% / 100% 51% no-repeat;
@@ -191,11 +192,12 @@ window.LIB = window.LIB || [];
 .sh-ticket span { display: grid; place-items: center; align-self: center; width: 100%; height: 62%; border-left: 2px dashed #2b1f0080; font-size: 15px }` },
     { id: 'sh-tape', n: 'Washi tape', e: 'Washi tape', d: 'Tape for the top of a photo or note, like a scrapbook.', k: 'scrapbook sticky-note tape',
       h: `<div class="sh-tape">Buy milk</div>`,
-      s: `.sh-tape { position: relative; padding: 38px 32px 28px; background: #fff3b0; color: #3d3410; font-weight: 600; transform: rotate(-2deg); box-shadow: 0 12px 22px -12px #00000066 }
+      s: `.sh-tape { width: fit-content; position: relative; padding: 38px 32px 28px; background: #fff3b0; color: #3d3410; font-weight: 600; transform: rotate(-2deg); box-shadow: 0 12px 22px -12px #00000066 }
 .sh-tape::before { content: ""; position: absolute; left: 50%; top: -14px; width: 96px; height: 28px; margin-left: -48px; background: repeating-linear-gradient(90deg, #7cc6e8cc 0 8px, #a9dcf2cc 8px 16px); transform: rotate(3deg) }` },
     { id: 'sh-corner', n: 'Viewfinder corners', e: 'Viewfinder corners', d: 'Lines at the four corners, like a camera focusing.', k: 'camera focus scan frame',
       h: `<div class="sh-corner"><img src="photo-3.svg" alt="Coffee cup"></div>`,
       s: `.sh-corner {
+  width: fit-content;
   --c: var(--ink); padding: 14px;
   background:
     linear-gradient(var(--c) 0 0) 0 0 / 30px 4px, linear-gradient(var(--c) 0 0) 0 0 / 4px 30px,
@@ -249,8 +251,7 @@ window.LIB = window.LIB || [];
     s: `.${id} { display: grid; grid-template-columns: repeat(4, 56px); gap: 10px }
 .${id} button { display: grid; place-items: center; height: 56px; padding: 0; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); cursor: pointer }
 .${id} button:hover { background: var(--line) }
-.${id} svg { width: 26px }`,
-    code: { html: Object.entries(set).map(([name, p]) => `<!-- ${name} -->\n${one(p)}`).join('\n'), css: '/* Icons follow the text colour. Change width to resize */\nsvg { width: 24px }' }
+.${id} svg { width: 26px }`
   })));
 
   const onColor = x => { const [r, g, b] = [1, 3, 5].map(i => (parseInt(x.slice(i, i + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b > .2 ? '#1d1d1f' : '#ffffff'; };
@@ -274,7 +275,7 @@ window.LIB = window.LIB || [];
     s: `.${id} { display: grid; grid-template-columns: 1.5fr 1.1fr 1.1fr 1fr 1fr; width: 100%; height: 100% }
 .${id} button { display: flex; flex-direction: column; justify-content: end; padding: 10px 0 12px 7px; border: 0; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; overflow: hidden }
 .${id} b { font-size: 11px; font-weight: 500 }`,
-    code: { html: '', css: `:root {\n  --bg: ${c[0]};      /* Background */\n  --text: ${c[1]};    /* Text */\n  --main: ${c[2]};    /* Main: buttons and links */\n  --soft: ${c[3]};    /* Soft: cards and dividers */\n  --accent: ${c[4]};  /* Accent: use sparingly */\n}` }
+    code: { html: '', css: `:root {\n  --bg: ${c[0]};      /* Background */\n  --text: ${c[1]};    /* Text */\n  --main: ${c[2]};    /* Main: buttons and links */\n  --soft: ${c[3]};    /* Soft: cards and dividers */\n  --accent: ${c[4]};  /* Accent: use sparingly */\n}\n\n/* How to use it */\nbody { background: var(--bg); color: var(--text) }\na { color: var(--main) }\nbutton { background: var(--main); color: ${onColor(c[2])} }` }
   })));
 
   add('ease', [

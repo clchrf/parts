@@ -47,20 +47,22 @@ function jsOf(it) {
 }
 function codeOf(it, o = {}) {
   if (it.code) return { html: it.code.html || '', css: it.code.css || '', js: it.code.js || '' };
-  const photo = s => s.replace(/photo-(\d)\.svg/g, 'photo-$1.jpg');
+  const photo = s => s.replace(/photo-(\d)\.svg/g, 'https://parts.clchrf.com/img/photo-$1.svg');
   let css = photo(tune(it.s, o.speed));
+  if (it.tile) css = `/* 示範用的方塊，換成你的內容後可以刪掉 */\n.${it.id} { display: grid; place-items: center; width: 136px; height: 98px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000a, 0 14px 34px -14px #00000029 }\n\n${css}`;
   const used = Object.keys(TOKENS).filter(t => css.includes(`var(--${t})`) || it.h.includes(`var(--${t})`));
   if (used.length) css = `/* 顏色在這裡改 */\n:root {\n${used.map(t => `  --${t}: ${t === 'link' && o.accent || TOKENS[t]};`).join('\n')}\n}\n\n${css}`;
   css = `*, ::before, ::after { box-sizing: border-box }\n${css}`;
   if (moves(it)) css += `\n\n/* 有人看到動畫會暈，系統設定「減少動態效果」時就不動 */\n@media (prefers-reduced-motion: reduce) {\n  .${it.id}, .${it.id} *, .${it.id}::before, .${it.id}::after { animation: none !important; transition: none !important }\n}`;
-  return { html: photo(it.h), css, js: jsOf(it) };
+  return { html: photo(it.h).replace(/ data-copy='[^']*'/g, ''), css, js: jsOf(it) };
 }
 const joinCode = c => [c.html, c.css && `<style>\n${c.css}\n</style>`, c.js && `<script>\n${c.js}\n</script>`].filter(Boolean).join('\n\n');
 const usesPhoto = it => /photo-\d/.test(it.h + it.s);
 function notes(it) {
   return [
-    it.c === 'color' ? '請把我網頁現有的顏色，依照用途換成這一組，並確認文字看得清楚。' : 'class 名稱可以改，但不要影響我網頁其他地方的樣式。',
-    usesPhoto(it) && '圖片請換成我網頁裡的照片，並補上圖片說明（alt）。',
+    it.c === 'color' ? '請把我網頁現有的顏色，依照用途換成這一組，並確認文字看得清楚。' : it.c === 'ease' ? '這是動作的速度感，不是新的元件。請套用在我指定位置的動作上。' : 'class 名稱可以改，但不要影響我網頁其他地方的樣式。',
+    usesPhoto(it) && '圖片是示範用的，請換成我網頁裡的照片，並補上圖片說明（alt）。',
+    it.tile && '白色方塊只是示範，把動作套用在我指定的地方就好。',
     moves(it) && it.c !== 'ease' && '請保留「減少動態效果」的設定。',
     it.b
   ].filter(Boolean).map(s => '- ' + s).join('\n');
@@ -95,7 +97,7 @@ ${notes(it)}
 \`\`\`html
 ${joinCode(codeOf(it, o))}
 \`\`\``;
-const promptAll = list => `請在我的網頁加上下面 ${list.length} 種效果。整個網頁的風格要一致，class 名稱不要互相衝突，也請保留「減少動態效果」的設定。
+const promptAll = list => `請在我的網頁加上下面 ${list.length} 種效果。整個網頁的風格要一致，class 名稱不要互相衝突，也請保留「減少動態效果」的設定。示範用的圖片和白色方塊，請換成我網頁自己的內容。
 ${list.map((it, i) => `
 ## ${i + 1}. ${nameOf(it)}
 ${it.say ? uxAsk(it) : `它的樣子：${it.d}

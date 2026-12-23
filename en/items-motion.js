@@ -112,7 +112,7 @@ window.LIB = window.LIB || [];
   add('text', [
     { id: 'typewriter', n: 'Typewriter', e: 'Typewriter', d: 'Types one letter at a time, with a cursor behind it.', k: 'typing cursor', once: 1, auto: 1,
       h: `<p class="typewriter">Hello and welcome</p>`,
-      s: `.typewriter { margin: 0; ${T} min-height: 1.25em }
+      s: `.typewriter { width: fit-content; margin: 0; ${T} min-height: 1.25em }
 .typewriter::after {
   content: ""; display: inline-block; width: 3px; height: 1em; margin-left: 4px;
   vertical-align: -.12em; background: var(--link); animation: caret 1s steps(1) infinite;
@@ -131,7 +131,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'char-rise', n: 'Split text reveal', e: 'Split text reveal', d: 'Each letter rises from below the line. Best on large headings.', k: 'split-letters heading', once: 1, auto: 1,
       h: `<h2 class="char-rise">Make something</h2>`,
-      s: `.char-rise { margin: 0; ${T} overflow: hidden }
+      s: `.char-rise { width: fit-content; margin: 0; ${T} overflow: hidden }
 .char-rise span {
   display: inline-block; white-space: pre;
   animation: char-rise .7s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 60ms) both;
@@ -151,7 +151,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'word-blur', n: 'Blur word reveal', e: 'Blur word reveal', d: 'Words come into focus one by one. Good for a one-line quote.', k: 'blur quote', once: 1,
       h: `<p class="word-blur"><span>Turn ideas</span> <span>into</span> <span>real things</span></p>`,
-      s: `.word-blur { margin: 0; ${T} }
+      s: `.word-blur { width: fit-content; margin: 0; ${T} }
 .word-blur span { display: inline-block; animation: word-blur .8s ease-out both }
 .word-blur span:nth-child(2) { animation-delay: .25s }
 .word-blur span:nth-child(3) { animation-delay: .5s }
@@ -159,6 +159,7 @@ window.LIB = window.LIB || [];
     { id: 'text-flow', n: 'Animated gradient text', e: 'Animated gradient text', d: 'Colour flows slowly through the letters. Once per page is enough.', k: 'colourful gradient', loop: 1,
       h: `<h2 class="text-flow">Summer sea</h2>`,
       s: `.text-flow {
+  width: fit-content;
   margin: 0; ${T}
   background: linear-gradient(90deg, #0a84c6, #14a58d, #e5734a, #0a84c6) 0 0 / 300% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -168,6 +169,7 @@ window.LIB = window.LIB || [];
     { id: 'text-shine', n: 'Text shimmer', e: 'Text shimmer', d: 'A light sweeps across the text to show it’s thinking or working.', k: 'flash thinking loading', loop: 1,
       h: `<p class="text-shine">Sorting things out for you</p>`,
       s: `.text-shine {
+  width: fit-content;
   margin: 0; font-size: 24px; font-weight: 600;
   background: linear-gradient(100deg, var(--ink-3) 40%, var(--ink) 50%, var(--ink-3) 60%) 100% 0 / 250% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -176,7 +178,7 @@ window.LIB = window.LIB || [];
 @keyframes text-shine { to { background-position: -50% 0 } }` },
     { id: 'marker', n: 'Highlighter sweep', e: 'Highlighter sweep', d: 'Like marking a key point with a highlighter, from left to right.', k: 'key-point mark yellow', once: 1,
       h: `<p class="marker">This part <mark>matters most</mark></p>`,
-      s: `.marker { margin: 0; ${T} }
+      s: `.marker { width: fit-content; margin: 0; ${T} }
 .marker mark {
   color: inherit; background: linear-gradient(#ffd84d, #ffd84d) 0 88% / 100% 42% no-repeat;
   animation: marker .8s .3s cubic-bezier(.6,0,.2,1) both;
@@ -186,7 +188,7 @@ window.LIB = window.LIB || [];
       h: `<h2 class="draw-line">Take it slow
   <svg viewBox="0 0 200 16" aria-hidden="true"><path pathLength="1" d="M4 11C46 3 88 4 118 8s52 5 78-3"/></svg>
 </h2>`,
-      s: `.draw-line { position: relative; margin: 0; ${T} }
+      s: `.draw-line { width: fit-content; position: relative; margin: 0; ${T} }
 .draw-line svg { position: absolute; left: 0; top: 96%; width: 100%; overflow: visible }
 .draw-line path {
   fill: none; stroke: var(--link); stroke-width: 5; stroke-linecap: round;
@@ -195,7 +197,7 @@ window.LIB = window.LIB || [];
 @keyframes draw-line { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }` },
     { id: 'scramble', n: 'Text scramble', e: 'Text scramble', d: 'Starts as nonsense, then turns into the right letters one by one.', k: 'hacker tech decode', once: 1, auto: 1,
       h: `<p class="scramble">HELLO WORLD</p>`,
-      s: `.scramble { margin: 0; font: 700 28px/1.3 ui-monospace, Consolas, monospace; letter-spacing: .04em }`,
+      s: `.scramble { width: fit-content; margin: 0; font: 700 28px/1.3 ui-monospace, Consolas, monospace; letter-spacing: .04em }`,
       j(root) {
         const el = root.querySelector('.scramble');
         const text = el.textContent;
@@ -212,7 +214,7 @@ window.LIB = window.LIB || [];
       h: `<p class="word-swap">I make
   <span><i>websites</i><i>chatbots</i><i>mini games</i><i>websites</i></span>
 </p>`,
-      s: `.word-swap { display: flex; gap: .3em; margin: 0; ${T} }
+      s: `.word-swap { width: fit-content; display: flex; gap: .3em; margin: 0; ${T} }
 .word-swap span { height: 1.25em; overflow: hidden; color: var(--link) }
 .word-swap i { display: block; height: 1.25em; font-style: normal; animation: word-swap 6s cubic-bezier(.7,0,.2,1) infinite }
 @keyframes word-swap {
@@ -223,7 +225,7 @@ window.LIB = window.LIB || [];
 }` },
     { id: 'count-up', n: 'Count up', e: 'Count up', d: 'Runs from 0 to the final number. Good for results and statistics.', k: 'statistics counter', once: 1, auto: 1,
       h: `<p class="count-up"><b data-to="1280">1,280</b><span>cups of coffee</span></p>`,
-      s: `.count-up { display: grid; justify-items: center; margin: 0; color: var(--ink-2); font-size: 15px }
+      s: `.count-up { width: fit-content; display: grid; justify-items: center; margin: 0; color: var(--ink-2); font-size: 15px }
 .count-up b { color: var(--ink); font-size: 56px; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums }`,
       j(root) {
         const el = root.querySelector('.count-up b');
@@ -238,7 +240,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'text-wave', n: 'Wave text', e: 'Wave text', d: 'Letters jump one after another, like a wave.', k: 'cute jump', loop: 1,
       h: `<p class="text-wave"><i>P</i><i>l</i><i>a</i><i>y</i><i>!</i></p>`,
-      s: `.text-wave { margin: 0; ${T} }
+      s: `.text-wave { width: fit-content; margin: 0; ${T} }
 .text-wave i { display: inline-block; font-style: normal; animation: text-wave 1.8s ease-in-out infinite }
 .text-wave i:nth-child(2) { animation-delay: .1s }
 .text-wave i:nth-child(3) { animation-delay: .2s }
@@ -257,7 +259,7 @@ window.LIB = window.LIB || [];
 .text-fill:hover, .text-fill:focus-visible { background-size: 100% 100% }` },
     { id: 'glitch', n: 'Glitch text', e: 'Glitch text', d: 'Red and blue misaligned like a bad signal. Suits games and tech.', k: 'gaming noise tech', loop: 1,
       h: `<h2 class="glitch" data-text="SIGNAL LOST">SIGNAL LOST</h2>`,
-      s: `.glitch { position: relative; margin: 0; ${T} letter-spacing: .02em }
+      s: `.glitch { width: fit-content; position: relative; margin: 0; ${T} letter-spacing: .02em }
 .glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; white-space: nowrap; mix-blend-mode: difference }
 .glitch::before { color: #f33; animation: glitch 2.6s steps(2) infinite }
 .glitch::after { color: #0cf; animation: glitch 2.6s steps(2) infinite reverse }
@@ -279,6 +281,7 @@ window.LIB = window.LIB || [];
     { id: 'text-photo', n: 'Image text mask', e: 'Image text mask', d: 'Puts a photo inside the letters. The bolder the font, the clearer it looks.', k: 'photo mask text', loop: 1,
       h: `<h2 class="text-photo">SUMMER</h2>`,
       s: `.text-photo {
+  width: fit-content;
   margin: 0; font-size: 72px; font-weight: 900; line-height: 1; letter-spacing: -.03em;
   background: url(photo-4.svg) 50% 60% / 130%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -287,7 +290,7 @@ window.LIB = window.LIB || [];
 @keyframes text-photo { to { background-position: 90% 80% } }` },
     { id: 'weight-wave', n: 'Variable font motion', e: 'Variable font motion', d: 'Letters take turns getting bolder and lighter. Needs a variable font.', k: 'font-weight variable-font', loop: 1,
       h: `<p class="weight-wave"><i>B</i><i>R</i><i>E</i><i>A</i><i>T</i><i>H</i><i>E</i></p>`,
-      s: `.weight-wave { margin: 0; font-family: "Noto Sans TC", sans-serif; font-size: 44px; line-height: 1.2 }
+      s: `.weight-wave { width: fit-content; margin: 0; font-family: "Noto Sans TC", sans-serif; font-size: 44px; line-height: 1.2 }
 .weight-wave i { display: inline-block; width: .8em; text-align: center; font-style: normal; animation: weight-wave 2.4s ease-in-out infinite alternate }
 .weight-wave i:nth-child(2) { animation-delay: -.3s }
 .weight-wave i:nth-child(3) { animation-delay: -.6s }
@@ -304,6 +307,7 @@ window.LIB = window.LIB || [];
     { id: 'lift', n: 'Hover lift', e: 'Hover lift', d: 'Rises on hover with a deeper shadow. The most common card effect.', k: 'card shadow',
       h: `<article class="lift"><b>Pour-over coffee</b><span>Hover to see</span></article>`,
       s: `.lift {
+  width: fit-content;
   display: grid; gap: 2px; padding: 24px 30px; border-radius: 22px; background: var(--card);
   box-shadow: 0 1px 2px #0000000a, 0 14px 34px -14px #00000029;
   transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s;
@@ -369,7 +373,7 @@ window.LIB = window.LIB || [];
 .btn-shine:hover::after, .btn-shine:focus-visible::after { transform: translateX(120%) skewX(-20deg); transition: transform .7s }` },
     { id: 'magnetic', n: 'Magnetic button', e: 'Magnetic button', d: 'The button is pulled slightly towards a nearby mouse.', k: 'button snap mouse',
       h: `<div class="magnetic"><button>Come closer</button></div>`,
-      s: `.magnetic { padding: 40px 60px }
+      s: `.magnetic { width: fit-content; padding: 40px 60px }
 .magnetic button { ${BTN} background: var(--btn); color: var(--btn-ink); transition: transform .35s cubic-bezier(.2,.7,.2,1) }`,
       j(root) {
         const zone = root.querySelector('.magnetic'), btn = zone.firstElementChild;
@@ -414,6 +418,7 @@ window.LIB = window.LIB || [];
       h: `<div class="border-spin">Recommended</div>`,
       s: `@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg }
 .border-spin {
+  width: fit-content;
   padding: 26px 40px; border: 3px solid transparent; border-radius: 22px; font-weight: 700;
   background:
     linear-gradient(var(--card), var(--card)) padding-box,
@@ -452,7 +457,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'switch', n: 'Toggle switch', e: 'Toggle switch', d: 'The knob slides across and stretches a little on the way.', k: 'switch settings dark',
       h: `<label class="switch"><input type="checkbox" checked><span></span>Get notifications</label>`,
-      s: `.switch { display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 600; cursor: pointer }
+      s: `.switch { width: fit-content; display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 600; cursor: pointer }
 .switch input { position: absolute; opacity: 0 }
 .switch span { width: 64px; height: 38px; padding: 4px; border-radius: 19px; background: var(--ink-3); transition: background-color .25s }
 .switch span::after {
@@ -475,7 +480,7 @@ window.LIB = window.LIB || [];
 .flip-card:hover span, .flip-card:focus-visible span { transform: rotateY(180deg) }` },
     { id: 'dim-others', n: 'Dim siblings', e: 'Dim siblings', d: 'Hover one and the others fade, so the focus is clear.', k: 'list has focus',
       h: `<ul class="dim-others"><li>Espresso</li><li>Latte</li><li>Pour-over</li></ul>`,
-      s: `.dim-others { margin: 0; padding: 0; list-style: none; font-size: 26px; font-weight: 700; text-align: center }
+      s: `.dim-others { width: fit-content; margin: 0; padding: 0; list-style: none; font-size: 26px; font-weight: 700; text-align: center }
 .dim-others li { padding: 4px 30px; transition: opacity .25s, transform .25s }
 .dim-others:has(li:hover) li:not(:hover) { opacity: .28 }
 .dim-others li:hover { transform: scale(1.06) }` },
@@ -604,13 +609,13 @@ window.LIB = window.LIB || [];
 }
 @keyframes ld-ring { to { transform: rotate(1turn) } }` },
     { id: 'ld-dots', n: 'Bouncing dots', e: 'Bouncing dots', d: 'Three dots bounce in turn, as if someone is typing.', k: 'typing chat', loop: 1, h: `<div class="ld-dots" role="status" aria-label="Typing"><i></i><i></i><i></i></div>`,
-      s: `.ld-dots { display: flex; gap: 8px; padding: 20px 22px; border-radius: 26px 26px 26px 8px; background: var(--card) }
+      s: `.ld-dots { width: fit-content; display: flex; gap: 8px; padding: 20px 22px; border-radius: 26px 26px 26px 8px; background: var(--card) }
 .ld-dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--ink-2); animation: ld-dots 1.2s ease-in-out infinite }
 .ld-dots i:nth-child(2) { animation-delay: .15s }
 .ld-dots i:nth-child(3) { animation-delay: .3s }
 @keyframes ld-dots { 0%, 60%, 100% { transform: none; opacity: .5 } 30% { transform: translateY(-9px); opacity: 1 } }` },
     { id: 'ld-bars', n: 'Equalizer bars', e: 'Equalizer bars', d: 'Bars that rise and fall. Good for music and recording.', k: 'music recording sound', loop: 1, h: `<div class="ld-bars" role="status" aria-label="Playing"><i></i><i></i><i></i><i></i><i></i></div>`,
-      s: `.ld-bars { display: flex; align-items: center; gap: 6px; height: 60px }
+      s: `.ld-bars { width: fit-content; display: flex; align-items: center; gap: 6px; height: 60px }
 .ld-bars i { width: 9px; height: 100%; border-radius: 5px; background: var(--ink); animation: ld-bars .9s ease-in-out infinite alternate }
 .ld-bars i:nth-child(2) { animation-delay: -.7s }
 .ld-bars i:nth-child(3) { animation-delay: -.35s }
@@ -666,6 +671,7 @@ window.LIB = window.LIB || [];
     { id: 'st-toast', n: 'Toast', e: 'Toast', d: 'A short message pops up in the corner and leaves after a few seconds.', k: 'notification saved undo', once: 1,
       h: `<div class="st-toast" role="status">Saved <button>Undo</button></div>`,
       s: `.st-toast {
+  width: fit-content;
   display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 20px; border-radius: 999px;
   background: var(--btn); color: var(--btn-ink); font-size: 15px; font-weight: 600; box-shadow: 0 18px 40px -16px #00000080;
   animation: st-toast .5s cubic-bezier(.2,1.3,.4,1) both;

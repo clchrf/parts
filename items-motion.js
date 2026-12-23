@@ -115,7 +115,7 @@ window.LIB = window.LIB || [];
   add('text', [
     { id: 'typewriter', n: '打字機', e: 'Typewriter', d: '一個字一個字打出來，後面有游標。', k: '打字 游標', once: 1, auto: 1,
       h: `<p class="typewriter">你好，歡迎光臨</p>`,
-      s: `.typewriter { margin: 0; ${T} min-height: 1.25em }
+      s: `.typewriter { width: fit-content; margin: 0; ${T} min-height: 1.25em }
 .typewriter::after {
   content: ""; display: inline-block; width: 3px; height: 1em; margin-left: 4px;
   vertical-align: -.12em; background: var(--link); animation: caret 1s steps(1) infinite;
@@ -134,7 +134,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'char-rise', n: '逐字升起', e: 'Split text reveal', d: '每個字從底線下面升上來，大標題最好看。', k: '拆字 標題', once: 1, auto: 1,
       h: `<h2 class="char-rise">今天想做什麼</h2>`,
-      s: `.char-rise { margin: 0; ${T} overflow: hidden }
+      s: `.char-rise { width: fit-content; margin: 0; ${T} overflow: hidden }
 .char-rise span {
   display: inline-block; white-space: pre;
   animation: char-rise .7s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 60ms) both;
@@ -154,7 +154,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'word-blur', n: '逐詞對焦', e: 'Blur word reveal', d: '一個詞一個詞變清楚，適合一句話的引言。', k: '模糊 引言', once: 1,
       h: `<p class="word-blur"><span>把想法</span><span>變成</span><span>真的東西</span></p>`,
-      s: `.word-blur { margin: 0; ${T} }
+      s: `.word-blur { width: fit-content; margin: 0; ${T} }
 .word-blur span { display: inline-block; animation: word-blur .8s ease-out both }
 .word-blur span:nth-child(2) { animation-delay: .25s }
 .word-blur span:nth-child(3) { animation-delay: .5s }
@@ -162,6 +162,7 @@ window.LIB = window.LIB || [];
     { id: 'text-flow', n: '流動漸層字', e: 'Animated gradient text', d: '顏色在字裡慢慢流動，一頁用一次就好。', k: '彩色 漸層', loop: 1,
       h: `<h2 class="text-flow">夏天的海</h2>`,
       s: `.text-flow {
+  width: fit-content;
   margin: 0; ${T}
   background: linear-gradient(90deg, #0a84c6, #14a58d, #e5734a, #0a84c6) 0 0 / 300% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -171,6 +172,7 @@ window.LIB = window.LIB || [];
     { id: 'text-shine', n: '掃光字', e: 'Text shimmer', d: '一道光掃過文字，表示「正在想」或「處理中」。', k: '閃光 思考 載入', loop: 1,
       h: `<p class="text-shine">正在幫你整理</p>`,
       s: `.text-shine {
+  width: fit-content;
   margin: 0; font-size: 24px; font-weight: 600;
   background: linear-gradient(100deg, var(--ink-3) 40%, var(--ink) 50%, var(--ink-3) 60%) 100% 0 / 250% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -179,7 +181,7 @@ window.LIB = window.LIB || [];
 @keyframes text-shine { to { background-position: -50% 0 } }` },
     { id: 'marker', n: '螢光筆', e: 'Highlighter sweep', d: '像用螢光筆畫過重點，由左到右。', k: '重點 標記 黃色', once: 1,
       h: `<p class="marker">這句話<mark>最重要</mark></p>`,
-      s: `.marker { margin: 0; ${T} }
+      s: `.marker { width: fit-content; margin: 0; ${T} }
 .marker mark {
   color: inherit; background: linear-gradient(#ffd84d, #ffd84d) 0 88% / 100% 42% no-repeat;
   animation: marker .8s .3s cubic-bezier(.6,0,.2,1) both;
@@ -189,7 +191,7 @@ window.LIB = window.LIB || [];
       h: `<h2 class="draw-line">慢慢來
   <svg viewBox="0 0 200 16" aria-hidden="true"><path pathLength="1" d="M4 11C46 3 88 4 118 8s52 5 78-3"/></svg>
 </h2>`,
-      s: `.draw-line { position: relative; margin: 0; ${T} }
+      s: `.draw-line { width: fit-content; position: relative; margin: 0; ${T} }
 .draw-line svg { position: absolute; left: 0; top: 96%; width: 100%; overflow: visible }
 .draw-line path {
   fill: none; stroke: var(--link); stroke-width: 5; stroke-linecap: round;
@@ -198,7 +200,7 @@ window.LIB = window.LIB || [];
 @keyframes draw-line { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }` },
     { id: 'scramble', n: '亂碼解碼', e: 'Text scramble', d: '先是亂碼，再一格一格變成正確的字。', k: '駭客 科技 解密', once: 1, auto: 1,
       h: `<p class="scramble">HELLO WORLD</p>`,
-      s: `.scramble { margin: 0; font: 700 28px/1.3 ui-monospace, Consolas, monospace; letter-spacing: .04em }`,
+      s: `.scramble { width: fit-content; margin: 0; font: 700 28px/1.3 ui-monospace, Consolas, monospace; letter-spacing: .04em }`,
       j(root) {
         const el = root.querySelector('.scramble');
         const text = el.textContent;
@@ -215,7 +217,7 @@ window.LIB = window.LIB || [];
       h: `<p class="word-swap">我想做
   <span><i>網站</i><i>機器人</i><i>小遊戲</i><i>網站</i></span>
 </p>`,
-      s: `.word-swap { display: flex; gap: .3em; margin: 0; ${T} }
+      s: `.word-swap { width: fit-content; display: flex; gap: .3em; margin: 0; ${T} }
 .word-swap span { height: 1.25em; overflow: hidden; color: var(--link) }
 .word-swap i { display: block; height: 1.25em; font-style: normal; animation: word-swap 6s cubic-bezier(.7,0,.2,1) infinite }
 @keyframes word-swap {
@@ -226,7 +228,7 @@ window.LIB = window.LIB || [];
 }` },
     { id: 'count-up', n: '數字往上跳', e: 'Count up', d: '數字從 0 跑到目標值，適合成果和統計。', k: '統計 計數', once: 1, auto: 1,
       h: `<p class="count-up"><b data-to="1280">1,280</b><span>杯咖啡</span></p>`,
-      s: `.count-up { display: grid; justify-items: center; margin: 0; color: var(--ink-2); font-size: 15px }
+      s: `.count-up { width: fit-content; display: grid; justify-items: center; margin: 0; color: var(--ink-2); font-size: 15px }
 .count-up b { color: var(--ink); font-size: 56px; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums }`,
       j(root) {
         const el = root.querySelector('.count-up b');
@@ -241,7 +243,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'text-wave', n: '波浪字', e: 'Wave text', d: '每個字輪流跳起來，像波浪。', k: '可愛 跳動', loop: 1,
       h: `<p class="text-wave"><i>一</i><i>起</i><i>來</i><i>玩</i><i>吧</i></p>`,
-      s: `.text-wave { margin: 0; ${T} }
+      s: `.text-wave { width: fit-content; margin: 0; ${T} }
 .text-wave i { display: inline-block; font-style: normal; animation: text-wave 1.8s ease-in-out infinite }
 .text-wave i:nth-child(2) { animation-delay: .1s }
 .text-wave i:nth-child(3) { animation-delay: .2s }
@@ -260,7 +262,7 @@ window.LIB = window.LIB || [];
 .text-fill:hover, .text-fill:focus-visible { background-size: 100% 100% }` },
     { id: 'glitch', n: '故障字', e: 'Glitch text', d: '紅藍錯位的訊號不良感，電玩和科技主題適合。', k: '電玩 雜訊 科技', loop: 1,
       h: `<h2 class="glitch" data-text="SIGNAL LOST">SIGNAL LOST</h2>`,
-      s: `.glitch { position: relative; margin: 0; ${T} letter-spacing: .02em }
+      s: `.glitch { width: fit-content; position: relative; margin: 0; ${T} letter-spacing: .02em }
 .glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; white-space: nowrap; mix-blend-mode: difference }
 .glitch::before { color: #f33; animation: glitch 2.6s steps(2) infinite }
 .glitch::after { color: #0cf; animation: glitch 2.6s steps(2) infinite reverse }
@@ -282,6 +284,7 @@ window.LIB = window.LIB || [];
     { id: 'text-photo', n: '照片填字', e: 'Image text mask', d: '把照片裝進字裡，字越粗越清楚。', k: '圖片 遮罩 文字', loop: 1,
       h: `<h2 class="text-photo">SUMMER</h2>`,
       s: `.text-photo {
+  width: fit-content;
   margin: 0; font-size: 72px; font-weight: 900; line-height: 1; letter-spacing: -.03em;
   background: url(photo-4.svg) 50% 60% / 130%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -290,7 +293,7 @@ window.LIB = window.LIB || [];
 @keyframes text-photo { to { background-position: 90% 80% } }` },
     { id: 'weight-wave', n: '粗細呼吸', e: 'Variable font motion', d: '字的粗細輪流變化，要用可變字型。', k: '字重 可變字體', loop: 1,
       h: `<p class="weight-wave"><i>B</i><i>R</i><i>E</i><i>A</i><i>T</i><i>H</i><i>E</i></p>`,
-      s: `.weight-wave { margin: 0; font-family: "Noto Sans TC", sans-serif; font-size: 44px; line-height: 1.2 }
+      s: `.weight-wave { width: fit-content; margin: 0; font-family: "Noto Sans TC", sans-serif; font-size: 44px; line-height: 1.2 }
 .weight-wave i { display: inline-block; width: .8em; text-align: center; font-style: normal; animation: weight-wave 2.4s ease-in-out infinite alternate }
 .weight-wave i:nth-child(2) { animation-delay: -.3s }
 .weight-wave i:nth-child(3) { animation-delay: -.6s }
@@ -308,6 +311,7 @@ window.LIB = window.LIB || [];
     { id: 'lift', n: '卡片浮起', e: 'Hover lift', d: '滑過時往上浮、影子變深，最常用的卡片效果。', k: '卡片 陰影',
       h: `<article class="lift"><b>手沖咖啡</b><span>滑過來看看</span></article>`,
       s: `.lift {
+  width: fit-content;
   display: grid; gap: 2px; padding: 24px 30px; border-radius: 22px; background: var(--card);
   box-shadow: 0 1px 2px #0000000a, 0 14px 34px -14px #00000029;
   transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s;
@@ -373,7 +377,7 @@ window.LIB = window.LIB || [];
 .btn-shine:hover::after, .btn-shine:focus-visible::after { transform: translateX(120%) skewX(-20deg); transition: transform .7s }` },
     { id: 'magnetic', n: '磁鐵按鈕', e: 'Magnetic button', d: '滑鼠靠近時，按鈕會被吸過去一點。', k: '按鈕 吸附 滑鼠',
       h: `<div class="magnetic"><button>靠近我</button></div>`,
-      s: `.magnetic { padding: 40px 60px }
+      s: `.magnetic { width: fit-content; padding: 40px 60px }
 .magnetic button { ${BTN} background: var(--btn); color: var(--btn-ink); transition: transform .35s cubic-bezier(.2,.7,.2,1) }`,
       j(root) {
         const zone = root.querySelector('.magnetic'), btn = zone.firstElementChild;
@@ -418,6 +422,7 @@ window.LIB = window.LIB || [];
       h: `<div class="border-spin">推薦方案</div>`,
       s: `@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg }
 .border-spin {
+  width: fit-content;
   padding: 26px 40px; border: 3px solid transparent; border-radius: 22px; font-weight: 700;
   background:
     linear-gradient(var(--card), var(--card)) padding-box,
@@ -456,7 +461,7 @@ window.LIB = window.LIB || [];
       } },
     { id: 'switch', n: '開關', e: 'Toggle switch', d: '圓鈕滑到另一邊，過程中稍微拉長。', k: '切換 設定 深色',
       h: `<label class="switch"><input type="checkbox" checked><span></span>接收通知</label>`,
-      s: `.switch { display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 600; cursor: pointer }
+      s: `.switch { width: fit-content; display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 600; cursor: pointer }
 .switch input { position: absolute; opacity: 0 }
 .switch span { width: 64px; height: 38px; padding: 4px; border-radius: 19px; background: var(--ink-3); transition: background-color .25s }
 .switch span::after {
@@ -479,7 +484,7 @@ window.LIB = window.LIB || [];
 .flip-card:hover span, .flip-card:focus-visible span { transform: rotateY(180deg) }` },
     { id: 'dim-others', n: '其他變淡', e: 'Dim siblings', d: '滑到哪一個，其他的就變淡，焦點很清楚。', k: '清單 has 聚焦',
       h: `<ul class="dim-others"><li>義式濃縮</li><li>拿鐵</li><li>手沖</li></ul>`,
-      s: `.dim-others { margin: 0; padding: 0; list-style: none; font-size: 26px; font-weight: 700; text-align: center }
+      s: `.dim-others { width: fit-content; margin: 0; padding: 0; list-style: none; font-size: 26px; font-weight: 700; text-align: center }
 .dim-others li { padding: 4px 30px; transition: opacity .25s, transform .25s }
 .dim-others:has(li:hover) li:not(:hover) { opacity: .28 }
 .dim-others li:hover { transform: scale(1.06) }` },
@@ -610,13 +615,13 @@ window.LIB = window.LIB || [];
 }
 @keyframes ld-ring { to { transform: rotate(1turn) } }` },
     { id: 'ld-dots', n: '三個點', e: 'Bouncing dots', d: '三個點輪流跳，像對方正在打字。', k: '輸入中 聊天', loop: 1, h: `<div class="ld-dots" role="status" aria-label="輸入中"><i></i><i></i><i></i></div>`,
-      s: `.ld-dots { display: flex; gap: 8px; padding: 20px 22px; border-radius: 26px 26px 26px 8px; background: var(--card) }
+      s: `.ld-dots { width: fit-content; display: flex; gap: 8px; padding: 20px 22px; border-radius: 26px 26px 26px 8px; background: var(--card) }
 .ld-dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--ink-2); animation: ld-dots 1.2s ease-in-out infinite }
 .ld-dots i:nth-child(2) { animation-delay: .15s }
 .ld-dots i:nth-child(3) { animation-delay: .3s }
 @keyframes ld-dots { 0%, 60%, 100% { transform: none; opacity: .5 } 30% { transform: translateY(-9px); opacity: 1 } }` },
     { id: 'ld-bars', n: '音量條', e: 'Equalizer bars', d: '高高低低的長條，適合音樂和錄音。', k: '音樂 錄音 聲音', loop: 1, h: `<div class="ld-bars" role="status" aria-label="播放中"><i></i><i></i><i></i><i></i><i></i></div>`,
-      s: `.ld-bars { display: flex; align-items: center; gap: 6px; height: 60px }
+      s: `.ld-bars { width: fit-content; display: flex; align-items: center; gap: 6px; height: 60px }
 .ld-bars i { width: 9px; height: 100%; border-radius: 5px; background: var(--ink); animation: ld-bars .9s ease-in-out infinite alternate }
 .ld-bars i:nth-child(2) { animation-delay: -.7s }
 .ld-bars i:nth-child(3) { animation-delay: -.35s }
@@ -672,6 +677,7 @@ window.LIB = window.LIB || [];
     { id: 'st-toast', n: '小提示訊息', e: 'Toast', d: '角落跳出一句話，過幾秒自己消失。', k: '通知 已儲存 復原', once: 1,
       h: `<div class="st-toast" role="status">已經存好了 <button>復原</button></div>`,
       s: `.st-toast {
+  width: fit-content;
   display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 20px; border-radius: 999px;
   background: var(--btn); color: var(--btn-ink); font-size: 15px; font-weight: 600; box-shadow: 0 18px 40px -16px #00000080;
   animation: st-toast .5s cubic-bezier(.2,1.3,.4,1) both;

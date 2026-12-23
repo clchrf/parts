@@ -72,7 +72,7 @@ window.LIB = window.LIB || [];
       h: `<div class="ux-selected" role="group" aria-label="Cup size">
   <button aria-pressed="false">Small</button><button aria-pressed="true">Medium</button><button aria-pressed="false">Large</button>
 </div>`,
-      s: `.ux-selected { display: flex; gap: 8px }
+      s: `.ux-selected { width: fit-content; display: flex; gap: 8px }
 .ux-selected button { ${SUB}; padding: 10px 18px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--ink-3) }
 .ux-selected [aria-pressed=true] { background: var(--btn); color: var(--btn-ink); box-shadow: none }
 .ux-selected [aria-pressed=true]::before { content: "✓ " }`,
@@ -110,7 +110,7 @@ window.LIB = window.LIB || [];
   <svg viewBox="0 0 48 48" width="52" aria-hidden="true"><path d="M24 40S7 30.5 7 18.5A9 9 0 0 1 24 14a9 9 0 0 1 17 4.5C41 30.5 24 40 24 40z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="5 5"/></svg>
   <b>No favourites yet</b><span>Tap the heart on anything you like and it will show up here.</span><button>Browse around</button>
 </div>`,
-      s: `.ux-empty { display: grid; justify-items: center; gap: 6px; font-size: 15px; text-align: center }
+      s: `.ux-empty { width: fit-content; display: grid; justify-items: center; gap: 6px; font-size: 15px; text-align: center }
 .ux-empty svg { color: var(--ink-3) }
 .ux-empty b { font-size: 19px }
 .ux-empty span { color: var(--ink-2) }
@@ -752,7 +752,7 @@ window.LIB = window.LIB || [];
 .ux-thumb p:nth-child(3) { width: 60% }
 .ux-thumb i { position: absolute; right: -70px; bottom: -70px; width: 210px; height: 210px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 22%, transparent) }
 .ux-thumb button { position: absolute; inset: auto 8px 10px; min-height: 36px; border: 0; border-radius: 999px; background: var(--btn); color: var(--btn-ink); ${FONT}; font-size: 14px }`,
-      b: 'The green area is where a right thumb reaches easily.',
+      b: 'The phone frame is only a picture. What you copy is a button that stays at the bottom on phones. The green area is easy to reach with your right thumb.',
       code: { html: `<div class="ux-thumb"><button>Book</button></div>`, css: `/* Fixed to the bottom on phones, normal layout on computers */
 @media (max-width: 700px) {
   body { padding-bottom: 96px }
@@ -775,7 +775,10 @@ window.LIB = window.LIB || [];
 .ux-keyboard div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px }
 .ux-keyboard i { display: grid; place-items: center; height: 23px; border-radius: 6px; background: var(--fill); font-style: normal; font-weight: 600 }`,
       b: 'The keyboard here is only a picture. Open it on a phone to see the real effect.',
-      code: { html: `<label>Mobile number
+      code: { css: `.ux-keyboard { display: grid; gap: 12px; width: min(100%, 320px); padding: 18px; border-radius: 20px; background: #fff; box-sizing: border-box }
+.ux-keyboard label { color: #6e6e73; font-size: 14px }
+.ux-keyboard input { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 2px; padding: 6px 12px; border: 1.5px solid #86868b; border-radius: 10px; background: #fff; color: #1d1d1f; font: inherit; font-size: 16px; font-weight: 600 }`, html: `<div class="ux-keyboard">
+<label>Mobile number
   <input type="tel" inputmode="tel" autocomplete="tel">
 </label>
 <label>Email
@@ -786,7 +789,8 @@ window.LIB = window.LIB || [];
 </label>
 <label>Quantity
   <input inputmode="numeric" value="1">
-</label>` },
+</label>
+</div>` },
       bad: { h: `<div class="ux-keyboard"><span>Mobile number</span><b>9123|</b><div>${[...'qwertyuiopasdfghjkl↵zxcvbnm,.⌫'].map(n => `<i>${n}</i>`).join('')}</div></div>`, s: `.ux-keyboard div { grid-template-columns: repeat(10, 1fr); gap: 3px } .ux-keyboard i { height: 32px; font-size: 12px }` } },
     { id: 'ux-visible', n: 'Visible without hovering', e: 'No hover-only actions', say: 'My friend says there’s a button there. Why can’t I see it on my phone?',
       d: 'Important buttons are always there, not hidden until the mouse passes over.', k: 'mobile hover hidden lost',
@@ -805,7 +809,9 @@ window.LIB = window.LIB || [];
 .ux-focus div { display: flex; justify-content: space-between }
 .ux-focus div button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 12px; background: var(--fill); color: var(--ink); ${FONT} }
 .ux-focus div button:focus { outline: 3px solid var(--link); outline-offset: 3px }
-.ux-focus > button { min-height: 44px; border: 0; background: none; color: var(--link); ${FONT} }`,
+.ux-focus > button { min-height: 44px; border: 0; background: none; color: var(--link); ${FONT} }
+/* The line below is for the whole site. Add it once */
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px }`,
       j(root) {
         const all = [...root.querySelectorAll('.ux-focus div button')];
         let at = -1;
@@ -813,8 +819,6 @@ window.LIB = window.LIB || [];
         next.addEventListener('mousedown', e => e.preventDefault());
         next.addEventListener('click', () => { at = (at + 1) % all.length; all[at].focus(); });
       },
-      code: { css: `/* Shared by the whole site. Add it once */
-:focus-visible { outline: 3px solid #0066cc; outline-offset: 3px }` },
       bad: { j: 1, s: `.ux-focus div button:focus { outline: none }` } },
     { id: 'ux-stepper', n: 'The right control for the job', e: 'Right control', say: 'I only want 2, but the list runs from 1 to 99.',
       d: 'For small numbers, plus and minus get there in a tap or two.', k: 'quantity stepper dropdown choose annoying',

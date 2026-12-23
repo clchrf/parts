@@ -73,7 +73,7 @@ window.LIB = window.LIB || [];
       h: `<div class="ux-selected" role="group" aria-label="杯子大小">
   <button aria-pressed="false">小杯</button><button aria-pressed="true">中杯</button><button aria-pressed="false">大杯</button>
 </div>`,
-      s: `.ux-selected { display: flex; gap: 8px }
+      s: `.ux-selected { width: fit-content; display: flex; gap: 8px }
 .ux-selected button { ${SUB}; padding: 10px 18px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--ink-3) }
 .ux-selected [aria-pressed=true] { background: var(--btn); color: var(--btn-ink); box-shadow: none }
 .ux-selected [aria-pressed=true]::before { content: "✓ " }`,
@@ -111,7 +111,7 @@ window.LIB = window.LIB || [];
   <svg viewBox="0 0 48 48" width="52" aria-hidden="true"><path d="M24 40S7 30.5 7 18.5A9 9 0 0 1 24 14a9 9 0 0 1 17 4.5C41 30.5 24 40 24 40z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="5 5"/></svg>
   <b>還沒有收藏</b><span>看到喜歡的，按愛心就會放在這裡。</span><button>去逛逛</button>
 </div>`,
-      s: `.ux-empty { display: grid; justify-items: center; gap: 6px; font-size: 15px; text-align: center }
+      s: `.ux-empty { width: fit-content; display: grid; justify-items: center; gap: 6px; font-size: 15px; text-align: center }
 .ux-empty svg { color: var(--ink-3) }
 .ux-empty b { font-size: 19px }
 .ux-empty span { color: var(--ink-2) }
@@ -759,7 +759,7 @@ window.LIB = window.LIB || [];
 .ux-thumb p:nth-child(3) { width: 60% }
 .ux-thumb i { position: absolute; right: -70px; bottom: -70px; width: 210px; height: 210px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 22%, transparent) }
 .ux-thumb button { position: absolute; inset: auto 8px 10px; min-height: 36px; border: 0; border-radius: 999px; background: var(--btn); color: var(--btn-ink); ${FONT}; font-size: 14px }`,
-      b: '綠色的範圍，是右手拿手機時大拇指比較好按的地方。',
+      b: '手機外框只是示意，複製到的是手機上會固定在底部的按鈕。綠色的範圍，是右手拿手機時大拇指比較好按的地方。',
       code: { html: `<div class="ux-thumb"><button>預約</button></div>`, css: `/* 手機上固定在底部，電腦上照一般排版 */
 @media (max-width: 700px) {
   body { padding-bottom: 96px }
@@ -782,7 +782,10 @@ window.LIB = window.LIB || [];
 .ux-keyboard div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px }
 .ux-keyboard i { display: grid; place-items: center; height: 23px; border-radius: 6px; background: var(--fill); font-style: normal; font-weight: 600 }`,
       b: '圖裡的鍵盤只是示意，效果要用手機打開才看得到。',
-      code: { html: `<label>手機號碼
+      code: { css: `.ux-keyboard { display: grid; gap: 12px; width: min(100%, 320px); padding: 18px; border-radius: 20px; background: #fff; box-sizing: border-box }
+.ux-keyboard label { color: #6e6e73; font-size: 14px }
+.ux-keyboard input { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 2px; padding: 6px 12px; border: 1.5px solid #86868b; border-radius: 10px; background: #fff; color: #1d1d1f; font: inherit; font-size: 16px; font-weight: 600 }`, html: `<div class="ux-keyboard">
+<label>手機號碼
   <input type="tel" inputmode="tel" autocomplete="tel">
 </label>
 <label>電子信箱
@@ -793,7 +796,8 @@ window.LIB = window.LIB || [];
 </label>
 <label>數量
   <input inputmode="numeric" value="1">
-</label>` },
+</label>
+</div>` },
       bad: { h: `<div class="ux-keyboard"><span>手機號碼</span><b>0912|</b><div>${[...'qwertyuiopasdfghjkl↵zxcvbnm,.⌫'].map(n => `<i>${n}</i>`).join('')}</div></div>`, s: `.ux-keyboard div { grid-template-columns: repeat(10, 1fr); gap: 3px } .ux-keyboard i { height: 32px; font-size: 12px }` } },
     { id: 'ux-visible', n: '不用滑過才看得到', e: 'No hover-only actions', say: '朋友說那裡有按鈕，我手機上怎麼沒有？',
       d: '重要的按鈕一直都在，不要藏在滑鼠底下。', k: '手機 滑過 隱藏 找不到 hover',
@@ -812,7 +816,9 @@ window.LIB = window.LIB || [];
 .ux-focus div { display: flex; justify-content: space-between }
 .ux-focus div button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 12px; background: var(--fill); color: var(--ink); ${FONT} }
 .ux-focus div button:focus { outline: 3px solid var(--link); outline-offset: 3px }
-.ux-focus > button { min-height: 44px; border: 0; background: none; color: var(--link); ${FONT} }`,
+.ux-focus > button { min-height: 44px; border: 0; background: none; color: var(--link); ${FONT} }
+/* 下面這一行整個網站共用，放一次就好 */
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px }`,
       j(root) {
         const all = [...root.querySelectorAll('.ux-focus div button')];
         let at = -1;
@@ -820,8 +826,6 @@ window.LIB = window.LIB || [];
         next.addEventListener('mousedown', e => e.preventDefault());
         next.addEventListener('click', () => { at = (at + 1) % all.length; all[at].focus(); });
       },
-      code: { css: `/* 整個網站共用，放一次就好 */
-:focus-visible { outline: 3px solid #0066cc; outline-offset: 3px }` },
       bad: { j: 1, s: `.ux-focus div button:focus { outline: none }` } },
     { id: 'ux-stepper', n: '用對的工具選', e: 'Right control', say: '只是要選 2 個，選單卻從 1 排到 99。',
       d: '數量少就用加減，一兩下就好。', k: '數量 加減 下拉選單 選擇 麻煩',
