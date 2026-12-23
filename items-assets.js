@@ -302,6 +302,6 @@ window.LIB = window.LIB || [];
 .${id} div { width: 150px; height: 46px; border-radius: 23px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line) }
 .${id} i { display: block; width: 46px; height: 46px; border-radius: 50%; background: var(--ink); animation: ${id} 2.4s infinite }
 @keyframes ${id} { 0%, 15% { transform: none; animation-timing-function: ${f} } 60%, 85% { transform: translateX(104px) } 100% { transform: translateX(104px) } }`,
-      code: { html: '', css: `.element {\n  transition: transform ${t} ${f};\n}` } };
+      code: { html: '', css: `.${id} {\n  transition: transform ${t} ${f};\n}` } };
   }));
 }

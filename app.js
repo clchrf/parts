@@ -45,22 +45,31 @@ function jsOf(it) {
   const inner = body.split('\n').map(l => l && '  ' + l).join('\n');
   return (it.auto ? "if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {\n" : '{\n') + inner + '\n}';
 }
+/* 每個零件都會用到的設定；一次複製很多個時只放一次 */
+const rootOf = (text, accent) => {
+  const used = Object.keys(TOKENS).filter(t => text.includes(`var(--${t})`));
+  return used.length ? `/* 顏色在這裡改 */\n:root {\n${used.map(t => `  --${t}: ${t === 'link' && accent || TOKENS[t]};`).join('\n')}\n}` : '';
+};
+const calmOf = list => `/* 有人看到動畫會暈，系統設定「減少動態效果」時就不動 */\n@media (prefers-reduced-motion: reduce) {\n${list.map(({ id }) => `  .${id}, .${id} *, .${id}::before, .${id}::after`).join(',\n')} { animation: none !important; transition: none !important }\n}`;
+const BOX_RULE = '*, ::before, ::after { box-sizing: border-box }';
 function codeOf(it, o = {}) {
   if (it.code) return { html: it.code.html || '', css: it.code.css || '', js: it.code.js || '' };
   const photo = s => s.replace(/photo-(\d)\.svg/g, 'https://parts.clchrf.com/img/photo-$1.svg');
   let css = photo(tune(it.s, o.speed));
   if (it.tile) css = `/* 示範用的方塊，換成你的內容後可以刪掉 */\n.${it.id} { display: grid; place-items: center; width: 136px; height: 98px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000a, 0 14px 34px -14px #00000029 }\n\n${css}`;
-  const used = Object.keys(TOKENS).filter(t => css.includes(`var(--${t})`) || it.h.includes(`var(--${t})`));
-  if (used.length) css = `/* 顏色在這裡改 */\n:root {\n${used.map(t => `  --${t}: ${t === 'link' && o.accent || TOKENS[t]};`).join('\n')}\n}\n\n${css}`;
-  css = `*, ::before, ::after { box-sizing: border-box }\n${css}`;
-  if (moves(it)) css += `\n\n/* 有人看到動畫會暈，系統設定「減少動態效果」時就不動 */\n@media (prefers-reduced-motion: reduce) {\n  .${it.id}, .${it.id} *, .${it.id}::before, .${it.id}::after { animation: none !important; transition: none !important }\n}`;
+  if (!o.part) {
+    const root = rootOf(css + it.h, o.accent);
+    css = [BOX_RULE + (root && '\n' + root), css, moves(it) && calmOf([it])].filter(Boolean).join('\n\n').replace(BOX_RULE + '\n\n', BOX_RULE + '\n');
+  }
   return { html: photo(it.h).replace(/ data-copy='[^']*'/g, ''), css, js: jsOf(it) };
 }
 const joinCode = c => [c.html, c.css && `<style>\n${c.css}\n</style>`, c.js && `<script>\n${c.js}\n</script>`].filter(Boolean).join('\n\n');
 const usesPhoto = it => /photo-\d/.test(it.h + it.s);
+const COLOR_NOTE = '請把我網頁現有的顏色，依照用途換成這一組，並確認文字看得清楚。';
+const EASE_NOTE = '這是動作的速度感，不是新的元件。請套用在我指定位置的動作上。';
 function notes(it) {
   return [
-    it.c === 'color' ? '請把我網頁現有的顏色，依照用途換成這一組，並確認文字看得清楚。' : it.c === 'ease' ? '這是動作的速度感，不是新的元件。請套用在我指定位置的動作上。' : 'class 名稱可以改，但不要影響我網頁其他地方的樣式。',
+    it.c === 'color' ? COLOR_NOTE : it.c === 'ease' ? EASE_NOTE : 'class 名稱可以改，但不要影響我網頁其他地方的樣式。',
     usesPhoto(it) && '圖片是示範用的，請換成我網頁裡的照片，並補上圖片說明（alt）。',
     it.tile && '白色方塊只是示範，把動作套用在我指定的地方就好。',
     moves(it) && it.c !== 'ease' && '請保留「減少動態效果」的設定。',
@@ -75,6 +84,7 @@ const uxAsk = it => `使用者的感覺：「${it.say}」
 
 請照這樣做：
 ${it.do.map(s => '- ' + s).join('\n')}`;
+const lookOf = it => it.d.replace(/點(一個就複製那個 SVG|色塊複製色碼)。$/, '');
 const promptOf = (it, o) => it.say ? `請幫我改善網頁的使用體驗：${nameOf(it)}。
 
 ${uxAsk(it)}
@@ -87,7 +97,7 @@ ${uxAsk(it)}
 ${joinCode(codeOf(it, o))}
 \`\`\`` : `請在我的網頁加上${nameOf(it)}。
 
-它的樣子：${it.d.replace(/點(一個就複製那個 SVG|色塊複製色碼)。$/, '')}
+它的樣子：${lookOf(it)}
 要放在哪裡：【在這裡寫位置，例如：首頁的標題】
 
 注意：
@@ -97,14 +107,29 @@ ${notes(it)}
 \`\`\`html
 ${joinCode(codeOf(it, o))}
 \`\`\``;
-const promptAll = list => `請在我的網頁加上下面 ${list.length} 種效果。整個網頁的風格要一致，class 名稱不要互相衝突，也請保留「減少動態效果」的設定。示範用的圖片和白色方塊，請換成我網頁自己的內容。
-${list.map((it, i) => `
-## ${i + 1}. ${nameOf(it)}
-${it.say ? uxAsk(it) : `它的樣子：${it.d}
-要放在哪裡：【在這裡寫位置】`}
+const sharedOf = list => {
+  const own = list.filter(it => !it.code), moving = own.filter(moves);
+  if (!own.length) return '';
+  return [BOX_RULE, rootOf(own.map(it => codeOf(it, { part: 1 }).css + it.h).join('\n')), moving.length && calmOf(moving)].filter(Boolean).join('\n\n');
+};
+const promptAll = list => {
+  const shared = sharedOf(list);
+  return `請在我的網頁加上下面 ${list.length} 種效果，每一個都要做到，不要漏掉。整個網頁的風格要一致，class 名稱不要互相衝突，也請保留「減少動態效果」的設定。示範用的圖片和白色方塊，請換成我網頁自己的內容。
+${shared && `
+## 共用的部分（整個網頁放一次就好）
 \`\`\`html
-${joinCode(codeOf(it))}
+<style>
+${shared}
+</style>
+\`\`\`
+`}${list.map((it, i) => `
+## ${i + 1}. ${nameOf(it)}
+${it.say ? uxAsk(it) : `它的樣子：${lookOf(it)}
+${it.c === 'color' ? COLOR_NOTE : it.c === 'ease' ? EASE_NOTE + '\n要套用在哪裡：【在這裡寫位置】' : '要放在哪裡：【在這裡寫位置】'}`}
+\`\`\`html
+${joinCode(codeOf(it, { part: 1 }))}
 \`\`\``).join('\n')}`;
+};
 
 /* 不改程式，先請 AI 用這份清單檢查網站 */
 const promptCheck = cats => {

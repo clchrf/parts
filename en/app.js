@@ -44,22 +44,31 @@ function jsOf(it) {
   const inner = body.split('\n').map(l => l && '  ' + l).join('\n');
   return (it.auto ? "if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {\n" : '{\n') + inner + '\n}';
 }
+/* Settings every part needs; included only once when copying several */
+const rootOf = (text, accent) => {
+  const used = Object.keys(TOKENS).filter(t => text.includes(`var(--${t})`));
+  return used.length ? `/* Change colours here */\n:root {\n${used.map(t => `  --${t}: ${t === 'link' && accent || TOKENS[t]};`).join('\n')}\n}` : '';
+};
+const calmOf = list => `/* Motion makes some people dizzy. Nothing moves when the system is set to reduce motion */\n@media (prefers-reduced-motion: reduce) {\n${list.map(({ id }) => `  .${id}, .${id} *, .${id}::before, .${id}::after`).join(',\n')} { animation: none !important; transition: none !important }\n}`;
+const BOX_RULE = '*, ::before, ::after { box-sizing: border-box }';
 function codeOf(it, o = {}) {
   if (it.code) return { html: it.code.html || '', css: it.code.css || '', js: it.code.js || '' };
   const photo = s => s.replace(/photo-(\d)\.svg/g, 'https://parts.clchrf.com/../img/photo-$1.svg');
   let css = photo(tune(it.s, o.speed));
   if (it.tile) css = `/* A sample box. Remove this once you add your own content */\n.${it.id} { display: grid; place-items: center; width: 136px; height: 98px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px #0000000a, 0 14px 34px -14px #00000029 }\n\n${css}`;
-  const used = Object.keys(TOKENS).filter(t => css.includes(`var(--${t})`) || it.h.includes(`var(--${t})`));
-  if (used.length) css = `/* Change colours here */\n:root {\n${used.map(t => `  --${t}: ${t === 'link' && o.accent || TOKENS[t]};`).join('\n')}\n}\n\n${css}`;
-  css = `*, ::before, ::after { box-sizing: border-box }\n${css}`;
-  if (moves(it)) css += `\n\n/* Motion makes some people dizzy. Nothing moves when the system is set to reduce motion */\n@media (prefers-reduced-motion: reduce) {\n  .${it.id}, .${it.id} *, .${it.id}::before, .${it.id}::after { animation: none !important; transition: none !important }\n}`;
+  if (!o.part) {
+    const root = rootOf(css + it.h, o.accent);
+    css = [BOX_RULE + (root && '\n' + root), css, moves(it) && calmOf([it])].filter(Boolean).join('\n\n').replace(BOX_RULE + '\n\n', BOX_RULE + '\n');
+  }
   return { html: photo(it.h).replace(/ data-copy='[^']*'/g, ''), css, js: jsOf(it) };
 }
 const joinCode = c => [c.html, c.css && `<style>\n${c.css}\n</style>`, c.js && `<script>\n${c.js}\n</script>`].filter(Boolean).join('\n\n');
 const usesPhoto = it => /photo-\d/.test(it.h + it.s);
+const COLOR_NOTE = 'Replace the colours on my page with this set according to their purpose, and check that text stays readable.';
+const EASE_NOTE = 'This is the timing of a movement, not a new component. Apply it to the movement at the place I named.';
 function notes(it) {
   return [
-    it.c === 'color' ? 'Replace the colours on my page with this set according to their purpose, and check that text stays readable.' : it.c === 'ease' ? 'This is the timing of a movement, not a new component. Apply it to the movement at the place I named.' : 'You may rename the classes, but don’t affect styles elsewhere on my page.',
+    it.c === 'color' ? COLOR_NOTE : it.c === 'ease' ? EASE_NOTE : 'You may rename the classes, but don’t affect styles elsewhere on my page.',
     usesPhoto(it) && 'The images are samples. Replace them with photos from my page and add alt text.',
     it.tile && 'The white box is only a sample. Just apply the motion to the place I named.',
     moves(it) && it.c !== 'ease' && 'Keep the “reduce motion” setting.',
@@ -74,6 +83,7 @@ Where to change it: [write the place here, e.g. the form on the booking page]
 
 Please follow these rules:
 ${it.do.map(s => '- ' + s).join('\n')}`;
+const lookOf = it => it.d.replace(/ Click (one to copy its SVG|a swatch to copy its code)\.$/, '');
 const promptOf = (it, o) => it.say ? `Please improve the user experience of my web page: ${nameOf(it)}.
 
 ${uxAsk(it)}
@@ -86,7 +96,7 @@ Reference code:
 ${joinCode(codeOf(it, o))}
 \`\`\`` : `Please add ${nameOf(it)} to my web page.
 
-What it looks like: ${it.d.replace(/ Click (one to copy its SVG|a swatch to copy its code)\.$/, '')}
+What it looks like: ${lookOf(it)}
 Where to put it: [write the place here, e.g. the home page heading]
 
 Notes:
@@ -96,14 +106,29 @@ Please use this code as a reference:
 \`\`\`html
 ${joinCode(codeOf(it, o))}
 \`\`\``;
-const promptAll = list => `Please add the ${list.length} effects below to my web page. Keep one consistent style across the page, avoid clashing class names, and keep the reduced-motion settings. Replace the sample images and white boxes with my own content.
-${list.map((it, i) => `
-## ${i + 1}. ${nameOf(it)}
-${it.say ? uxAsk(it) : `What it looks like: ${it.d}
-Where to put it: [write the place here]`}
+const sharedOf = list => {
+  const own = list.filter(it => !it.code), moving = own.filter(moves);
+  if (!own.length) return '';
+  return [BOX_RULE, rootOf(own.map(it => codeOf(it, { part: 1 }).css + it.h).join('\n')), moving.length && calmOf(moving)].filter(Boolean).join('\n\n');
+};
+const promptAll = list => {
+  const shared = sharedOf(list);
+  return `Please add the ${list.length} effects below to my web page. Do every one of them and do not skip any. Keep one consistent style across the page, avoid clashing class names, and keep the reduced-motion settings. Replace the sample images and white boxes with my own content.
+${shared && `
+## Shared part (add it once for the whole page)
 \`\`\`html
-${joinCode(codeOf(it))}
+<style>
+${shared}
+</style>
+\`\`\`
+`}${list.map((it, i) => `
+## ${i + 1}. ${nameOf(it)}
+${it.say ? uxAsk(it) : `What it looks like: ${lookOf(it)}
+${it.c === 'color' ? COLOR_NOTE : it.c === 'ease' ? EASE_NOTE + '\nWhere to apply it: [write the place here]' : 'Where to put it: [write the place here]'}`}
+\`\`\`html
+${joinCode(codeOf(it, { part: 1 }))}
 \`\`\``).join('\n')}`;
+};
 
 /* Asks the AI to check the site against this list without changing code */
 const promptCheck = cats => {

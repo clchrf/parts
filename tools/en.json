@@ -1178,6 +1178,9 @@
  "這是動作的速度感，不是新的元件。請套用在我指定位置的動作上。": "This is the timing of a movement, not a new component. Apply it to the movement at the place I named.",
  "圖片是示範用的，請換成我網頁裡的照片，並補上圖片說明（alt）。": "The images are samples. Replace them with photos from my page and add alt text.",
  "白色方塊只是示範，把動作套用在我指定的地方就好。": "The white box is only a sample. Just apply the motion to the place I named.",
- "請在我的網頁加上下面 ${list.length} 種效果。整個網頁的風格要一致，class 名稱不要互相衝突，也請保留「減少動態效果」的設定。示範用的圖片和白色方塊，請換成我網頁自己的內容。": "Please add the ${list.length} effects below to my web page. Keep one consistent style across the page, avoid clashing class names, and keep the reduced-motion settings. Replace the sample images and white boxes with my own content.",
- "網頁要有底色，圖片外面的字才看得到": "The page needs a background colour, or the text outside the image will not show"
+ "網頁要有底色，圖片外面的字才看得到": "The page needs a background colour, or the text outside the image will not show",
+ "每個零件都會用到的設定；一次複製很多個時只放一次": "Settings every part needs; included only once when copying several",
+ "請在我的網頁加上下面 ${list.length} 種效果，每一個都要做到，不要漏掉。整個網頁的風格要一致，class 名稱不要互相衝突，也請保留「減少動態效果」的設定。示範用的圖片和白色方塊，請換成我網頁自己的內容。": "Please add the ${list.length} effects below to my web page. Do every one of them and do not skip any. Keep one consistent style across the page, avoid clashing class names, and keep the reduced-motion settings. Replace the sample images and white boxes with my own content.",
+ "共用的部分（整個網頁放一次就好）": "Shared part (add it once for the whole page)",
+ "\\n要套用在哪裡：【在這裡寫位置】": "\\nWhere to apply it: [write the place here]"
 }
