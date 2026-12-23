@@ -105,7 +105,7 @@ button{cursor:pointer}
 .sec{padding-block:72px 24px;scroll-margin-top:-48px}
 .sec-head h2{font-size:clamp(32px,4.6vw,52px);font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .sec-head p{font-size:clamp(17px,2vw,21px);font-weight:500;color:var(--ink-2);margin-top:10px;max-width:34em}
-.sec .cats{margin-top:26px}
+.sec .cats{margin-top:24px}
 .card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);min-width:0}
 .label{font-size:13px;font-weight:600;color:var(--ink-2);letter-spacing:.02em}
 .tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
@@ -120,12 +120,13 @@ button{cursor:pointer}
 @media (hover:none){ .stage .tools{opacity:1} }
 .stage .tools button{width:36px;height:36px;padding:0;display:grid;place-items:center;border:none;border-radius:50%;background:color-mix(in srgb, var(--card) 88%, transparent);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .stage .tools svg,.heart svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tool-body{display:flex;flex-direction:column;gap:4px;padding:18px 22px 20px;flex:1}
-.tool-body h3{font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.35}
+.tool-body{display:flex;flex-direction:column;padding:20px 22px 22px;flex:1}
+.tool-body h3{margin-top:2px;font-size:22px;font-weight:700;letter-spacing:-.015em;line-height:1.3}
 .tool-body h3 button{padding:0;border:none;background:none;font-weight:inherit;letter-spacing:inherit;text-align:left}
 .tool-body h3 button:hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
-.tool-body p{color:var(--ink-2);font-size:15.5px}
-.acts{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px}
+.tool-body p{margin-top:6px;color:var(--ink-2);font-size:15.5px;line-height:1.6;text-wrap:pretty}
+.tool-body .say + p{margin-top:2px}
+.acts{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:18px}
 .acts .chip{white-space:nowrap}
 .heart{width:36px;height:36px;margin-left:auto;padding:0;display:grid;place-items:center;border:none;border-radius:50%;background:none;color:var(--ink-3)}
 .heart:hover{background:var(--fill);color:var(--ink)}
@@ -145,7 +146,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 .tool-body .say,.pd .say{color:var(--ink);font-weight:600;text-indent:-.5em}
 .pd .say{margin-top:8px;font-size:19px}
 .vs{flex-wrap:nowrap}
-.vs-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.vs-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .vs-row .tools{display:flex;gap:6px}
 .vs-row .tools button{width:40px;height:40px;padding:0;display:grid;place-items:center;border:none;border-radius:50%;background:none;color:var(--ink-3)}
 .vs-row .tools button:hover{background:var(--fill);color:var(--ink)}
@@ -157,7 +158,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 .do{margin-top:18px}
 .do h3{font-size:17px}
 .do ul{margin-top:6px;padding-left:1.3em;color:var(--ink-2);line-height:1.75}
-.sec-head .btns{margin-top:22px}
+.sec-head .btns{margin-top:24px}
 
 /* picks tray and toast */
 .tray{position:fixed;z-index:60;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--card);
@@ -226,3 +227,11 @@ dialog::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);bac
 @media (max-width:345px){ .brand span{display:none} }
 @media (max-width:430px){ .tray button,.tray-make{padding:8px 12px;font-size:14px} }
 @media (min-width:801px) and (max-width:1000px){ :root:lang(en) .nav-links{gap:16px} }
+
+/* 手機：按鈕看起來一樣大，可以按的範圍往外多一圈，至少 44px */
+@media (pointer:coarse){
+  .chip,.heart,.icon-btn,.lang-btn,.seg button,.vs-row .tools button,.stage .tools button,.dots button,.brand,.tool-body h3 button{position:relative}
+  :is(.chip,.heart,.icon-btn,.lang-btn,.vs-row .tools button,.stage .tools button,.dots button)::before{content:"";position:absolute;inset:-4px}
+  .seg button::before{content:"";position:absolute;inset:-3px -1px}
+  .brand::before,.tool-body h3 button::before{content:"";position:absolute;inset:-9px 0}
+}
