@@ -10,7 +10,7 @@ const DARK_BG = ['bg-aurora', 'bg-stars', 'bg-scope'], BUSY_BG = ['bg-waves', 'b
 const STILL = ['ty-overlap'];
 const NIGHT = { ink: '#f5f5f7', 'ink-2': '#c9c9ce', 'ink-3': '#a1a1a6', card: '#1c1c1e', fill: '#2c2c2e', 'fill-2': '#242426', line: '#48484a', link: '#6cb8ff', btn: '#f5f5f7', 'btn-ink': '#1d1d1f', red: '#ff6961', ok: '#4cc67f' };
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const ICON = { up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6', cut: 'M6 6l12 12M18 6 6 18' };
+const ICON = { cut: 'M6 6l12 12M18 6 6 18', grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01' };
 const iconBtn = (name, label, f) => { const b = el('button', 'icon-btn'); b.type = 'button'; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[name]}"/></svg>`; b.title = label; b.setAttribute('aria-label', label); b.addEventListener('click', f); return b; };
 const press = (box, key, val) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === val));
 
@@ -45,17 +45,31 @@ const scriptsOf = (it, times) => times < 2 ? scriptOf(it) : [...Array(times).key
 const cssOf = it => it.code ? it.code.css : it.tile ? it.s : partOf(it).css;
 
 const BLANK = { theme: '', ease: '', about: '', blocks: [] };
-const B = (id, o) => ({ id, t: '', move: '', bg: '', ...o });
+const B = (id, o) => ({ id, t: '', move: '', bg: '', by: 0, ...o });
 const STARTS = [
   ['Shop page', 'pal-pottery', [B('sc-shrink'), B('bl-hero', { move: 'fade-up' }), B('bl-cards', { t: 'What we offer', move: 'fade-up' }), B('bl-quote', { bg: 'bg-paper' }), B('op-accordion', { t: 'Common questions' }), B('bl-cta', { move: 'zoom-in' })]],
   ['Portfolio', '', [B('ty-hero', { bg: 'bg-mesh', move: 'blur-in' }), B('bl-masonry', { t: 'Recent work', move: 'fade-up' }), B('bl-stats'), B('bl-quote'), B('btn-arrow', { t: 'Want to make something together?' })]],
   ['Event sign-up', 'pal-sea', [B('bl-full'), B('ty-steps', { t: 'How to join', move: 'fade-up' }), B('bl-timeline', { t: 'On the day' }), B('bl-price', { t: 'Choose a ticket' }), B('ux-label', { t: 'Leave your details' }), B('bl-cta')]],
   ['Article', 'pal-linen', [B('sc-progress'), B('ty-hero', { move: 'fade-in' }), B('ty-dropcap'), B('ph-kenburns'), B('ty-quote', { move: 'fade-up' }), B('ty-columns')]]
 ];
+/* One part per line, or two side by side. by is 1 when it sits to the right of the one before */
+const pinned = id => TOP.includes(id) || kindOf(BY.get(id)) === 'rule';
+const canPair = id => !pinned(id) && !WIDE.includes(id) && BY.get(id).c !== 'scroll' && id !== 'ux-thumb';
+const linesOf = list => list.reduce((o, b) => { if (b.by && o.length) o[o.length - 1].push(b); else o.push([b]); return o; }, []);
+const flat = lines => lines.filter(l => l.length).flatMap(l => l.map((b, i) => ({ ...b, by: i ? 1 : 0 })));
+/* Parts fixed to the top go first, page-change rules go last */
+const inOrder = list => { const lines = linesOf(list).flatMap(l => l.length === 2 && l.every(b => canPair(b.id)) ? [l] : l.map(b => [b])), rank = l => TOP.includes(l[0].id) ? 0 : pinned(l[0].id) ? 2 : 1; return flat(lines.sort((a, b) => rank(a) - rank(b))); };
+/* Put the part id above, below, left or right of ref */
+function place(list, id, ref, where) {
+  const b = list.find(x => x.id === id), lines = linesOf(list).map(l => l.filter(x => x !== b)).filter(l => l.length), n = lines.findIndex(l => l.some(x => x.id === ref));
+  if (!b || n < 0 || pinned(id)) return list;
+  if (where === 'left' || where === 'right') { if (lines[n].length > 1 || !canPair(id) || !canPair(ref)) return list; lines[n].splice(where === 'left' ? 0 : 1, 0, b); } else lines.splice(where === 'above' ? n : n + 1, 0, [b]);
+  return inOrder(flat(lines));
+}
 /* Keep what is usable in old or broken data and skip the rest */
 const str = x => typeof x === 'string' ? x : '', known = (id, k) => BY.has(id) && kindOf(BY.get(id)) === k ? id : '';
 const fixNew = s => ({ theme: known(s?.theme, 'color'), ease: known(s?.ease, 'ease'), about: str(s?.about),
-  blocks: (Array.isArray(s?.blocks) ? s.blocks : []).filter((b, i, a) => b && ['block', 'rule'].includes(BY.has(b.id) && kindOf(BY.get(b.id))) && a.findIndex(x => x && x.id === b.id) === i).map(b => B(b.id, { t: str(b.t), move: known(b.move, 'move'), bg: known(b.bg, 'bg') })) });
+  blocks: inOrder((Array.isArray(s?.blocks) ? s.blocks : []).filter((b, i, a) => b && ['block', 'rule'].includes(BY.has(b.id) && kindOf(BY.get(b.id))) && a.findIndex(x => x && x.id === b.id) === i).map(b => B(b.id, { t: str(b.t), move: known(b.move, 'move'), bg: known(b.bg, 'bg'), by: b.by ? 1 : 0 }))) });
 let now = fixNew(load('mk-new', BLANK)), open = -1, goTo = null;
 
 function pageOf(s, live) {
@@ -65,6 +79,7 @@ function pageOf(s, live) {
   const mark = b => live ? ` data-b="${s.blocks.indexOf(b)}"` : '';
   /* Keep one main heading on the page; later ones become h2 */
   const big = parts.filter(it => /<h1/.test(partOf(it).html)).slice(1), h2 = (it, t) => big.includes(it) ? t.replace(/\bh1\b/g, 'h2') : t;
+  const pairs = linesOf(blocks).some(l => l.length > 1);
   const body = blocks.map((b, i) => {
     const it = BY.get(b.id), c = { html: h2(it, partOf(it).html) }, note = `<!-- ${i + 1}. ${it.n} -->\n`;
     /* These two sit at the top level of the page so they can stay stuck to the top */
@@ -81,7 +96,8 @@ function pageOf(s, live) {
       }
     }
     const inner = ['in', bg && BUSY_BG.includes(bg.id) && 'panel', ['photo', 'page', 'open'].includes(it.c) && 'mid', mv && `play-in ${mv.id}`].filter(Boolean).join(' ');
-    return `${note}<section class="${cls}"${mark(b)}>\n${bg ? partOf(bg).html.replace(/class="([^"]*)"/, 'class="$1 back" aria-hidden="true"') + '\n' : ''}<div class="${inner}">\n${b.t ? `<h2 class="block-title">${esc(b.t)}</h2>\n` : ''}${c.html}\n</div>\n</section>`;
+    const duo = blocks[i + 1]?.by;
+    return `${duo ? '<div class="pair">\n' : ''}${note}<section class="${cls}"${mark(b)}>\n${bg ? partOf(bg).html.replace(/class="([^"]*)"/, 'class="$1 back" aria-hidden="true"') + '\n' : ''}<div class="${inner}">\n${b.t ? `<h2 class="block-title">${esc(b.t)}</h2>\n` : ''}${c.html}\n</div>\n</section>${b.by ? '\n</div>' : ''}`;
   }).join('\n\n');
   const all = [...movesUsed, ...bgs, ...parts, ...rules], css = all.map(it => `/* ${it.n} */\n${h2(it, cssOf(it))}`), moving = all.filter(it => !it.code && moves(it)), curve = curveOf(s.ease);
   const style = [
@@ -95,6 +111,11 @@ img { max-width: 100% }
 .in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center }
 .mid { max-width: 760px; margin-inline: auto }
 .block-title { max-width: 100%; margin: 0 0 28px; overflow-wrap: anywhere; font-size: clamp(26px, 4vw, 38px); line-height: 1.25; text-align: center }`,
+    pairs && `/* Two blocks side by side; they stack on phones */
+@media (min-width: 900px) {
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: max(0px, (100% - 1120px) / 2) }
+  .pair > .block { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center }
+}`,
     bgs.size && '/* Background behind a section */\n.block > .back { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; aspect-ratio: auto }',
     s.blocks.some(b => BUSY_BG.includes(b.bg)) && '/* A card on top of busy backgrounds, so the text stays readable */\n.panel { padding: clamp(24px, 5vw, 48px); border-radius: 28px; background: var(--card) }',
     ...css, ...extra, s.theme && s.blocks.some(b => b.id === 'bl-cta') && `/* Make this section follow the page colours too */\n.bl-cta { background: ${colors.fill}; color: ${colors.ink} }\n.bl-cta button { background: ${colors.btn}; color: ${colors['btn-ink']} }`,
@@ -119,7 +140,7 @@ ${js ? `\n<script>\n${js}\n</script>\n` : ''}</body>
 </html>`;
 }
 const orderLine = (b, i) => {
-  const it = BY.get(b.id), more = [b.t && `heading “${b.t}”`, b.move && `entrance ${nameOf(BY.get(b.move))}`, b.bg && `background ${nameOf(BY.get(b.bg))}`].filter(Boolean);
+  const it = BY.get(b.id), more = [b.by && `to the right of number ${i}, side by side, stacked on phones`, b.t && `heading “${b.t}”`, b.move && `entrance ${nameOf(BY.get(b.move))}`, b.bg && `background ${nameOf(BY.get(b.bg))}`].filter(Boolean);
   return `${i + 1}. ${nameOf(it)}${more.length ? ': ' + more.join(', ') : ''}`;
 };
 function promptNew(s) {
@@ -296,9 +317,10 @@ ${attach ? `This is my page now. Please give me the complete HTML after the chan
 
 const frame = $('frame'); let keepY = 0, size = 'wide', drawT, putT;
 const BRIDGE = (y, to) => `<script>(() => {
-  const say = m => parent.postMessage(m, '*'), show = n => { const e = document.querySelector('[data-b="' + n + '"]'); if (e) e.scrollIntoView({ block: 'start' }); };
+  /* Scroll only the preview, not the page around it */
+  const to = e => scrollTo({ top: e.getBoundingClientRect().top + scrollY, behavior: 'instant' }), say = m => parent.postMessage(m, '*'), show = n => { const e = document.querySelector('[data-b="' + n + '"]'); if (e) to(e); };
   addEventListener('submit', e => e.preventDefault());
-  addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; e.preventDefault(); const h = a.getAttribute('href'); if (h.length > 1 && h[0] === '#') { const t = document.getElementById(h.slice(1)); if (t) t.scrollIntoView(); } });
+  addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; e.preventDefault(); const h = a.getAttribute('href'); if (h.length > 1 && h[0] === '#') { const t = document.getElementById(h.slice(1)); if (t) to(t); } });
   addEventListener('scroll', () => say({ y: scrollY }), { passive: true });
   addEventListener('message', e => { if (e.source === parent && e.data && 'to' in e.data) show(e.data.to); });
   const back = () => ${to == null ? `scrollTo(0, ${y})` : `show(${to})`};
@@ -309,15 +331,90 @@ const PICKER = `<style>[data-mk]{cursor:pointer!important}.mk-over{outline:3px s
   const lit = e => { if (over) over.classList.remove('mk-over'); over = e; if (e) e.classList.add('mk-over'); };
   addEventListener('pointerover', e => lit(near(e.target)));
   addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); const t = near(e.target); if (t) parent.postMessage({ pick: +t.dataset.mk }, '*'); }, true);
-  const mark = (n, move) => { document.querySelectorAll('.mk-on').forEach(x => x.classList.remove('mk-on')); const t = document.querySelector('[data-mk="' + n + '"]:not(body)'); if (t) { t.classList.add('mk-on'); if (move) t.scrollIntoView({ block: 'center' }); } };
+  const mark = (n, move) => { document.querySelectorAll('.mk-on').forEach(x => x.classList.remove('mk-on')); const t = document.querySelector('[data-mk="' + n + '"]:not(body)'); if (t) { t.classList.add('mk-on'); if (move) { const r = t.getBoundingClientRect(); scrollTo({ top: r.top + scrollY - Math.max(20, (innerHeight - r.height) / 2), behavior: 'instant' }); } } };
   addEventListener('message', e => { if (e.source === parent && e.data && 'mark' in e.data) mark(e.data.mark, e.data.move); });
   mark(AT);
+})()<\/script>`;
+/* Drag inside the preview: the page shrinks, the picked block follows your hand, and the blue line shows where it lands */
+const MOVER = list => `<style>
+.mk-tag,.mk-line{position:fixed;left:0;top:0;z-index:2147483647;visibility:hidden}
+.mk-tag{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 20px 0 14px;border-radius:99px;background:#1d1d1f;color:#fff;font:600 16px/1.2 sans-serif;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 10px 30px -8px #0009;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mk-tag svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.mk-line{border-radius:9px;background:#0a84ff;pointer-events:none}
+@media (min-width:1000px){.mk-tag{min-height:54px;font-size:22px}.mk-tag svg{width:28px;height:28px}}
+.mk-moving,.mk-moving *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+.mk-moving body{transform:scale(var(--mk-k));transition:transform .22s cubic-bezier(.2,.7,.2,1)}
+.mk-moving [data-b]:not(.mk-lift){transition:translate .22s cubic-bezier(.2,.7,.2,1)}
+.mk-moving .play-wait{visibility:visible!important}
+.mk-lift{position:relative;z-index:99;border-radius:28px;background:var(--bg);box-shadow:0 0 0 4px #0a84ff,0 60px 120px -30px #0008;opacity:.86;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.mk-moving body,.mk-moving [data-b]{transition:none!important}}
+</style><script>(() => {
+  const P = ${JSON.stringify(list).replace(/</g, '\\u003c')}, K = innerWidth < 700 ? .4 : .5, root = document.documentElement, of = e => P[e.dataset.b], all = [...document.querySelectorAll('[data-b]')].filter(e => of(e).m);
+  const tag = document.createElement('div'), name = document.createElement('span'), line = document.createElement('div'); let cur, d;
+  tag.className = 'mk-tag'; line.className = 'mk-line'; tag.setAttribute('aria-hidden', 'true');
+  tag.innerHTML = '<svg viewBox="0 0 24 24"><path d="${ICON.grip}"/></svg>'; tag.append(name); root.append(line, tag);
+  const go = y => scrollTo({ top: y, behavior: 'instant' });
+  const put = () => {
+    if (d && d.on) return;
+    const r = cur && cur.getBoundingClientRect(); tag.style.visibility = r && r.bottom > 40 && r.top < innerHeight - 40 ? 'visible' : 'hidden';
+    if (r) tag.style.transform = 'translate(' + (r.left + r.width / 2) + 'px,' + Math.max(8, Math.min(r.top + 8, r.bottom - 60)) + 'px) translateX(-50%)';
+  };
+  const aim = e => { if (d || e === cur) return; cur = e; if (e) name.textContent = of(e).n; put(); };
+  addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-b]'); if (b && all.includes(b)) aim(b); });
+  root.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') aim(null); });
+  addEventListener('scroll', put, { passive: true }); addEventListener('resize', () => cur ? put() : first());
+  const first = () => { if (innerHeight > 80) aim(all.find(e => e.getBoundingClientRect().bottom > 80)); }; addEventListener('load', first);
+  const alone = e => !e.parentElement.matches('.pair') || [...e.parentElement.children].every(x => x === e || x === d.e);
+  const rest = () => [...document.querySelectorAll('[data-b]')].filter(e => d.e.compareDocumentPosition(e) & 4);
+  const lift = () => {
+    const r = d.e.getBoundingClientRect(); d.on = 1; d.y0 = scrollY; d.o = scrollY + d.y; d.h = root.scrollHeight;
+    d.cx = r.left + r.width / 2; d.top = r.top + scrollY;
+    document.body.style.transformOrigin = '50% ' + d.o + 'px'; root.style.setProperty('--mk-k', K); root.classList.add('mk-moving');
+    /* Once it is picked up, the ones below close the gap */
+    if (!d.e.parentElement.matches('.pair')) { d.h -= r.height; rest().forEach(e => { e.style.translate = '0 ' + -r.height + 'px'; }); } d.e.classList.add('mk-lift'); tick();
+  };
+  const look = () => {
+    const mid = innerWidth / 2, X = mid + (d.cx - mid) * K, Y = d.o + (d.top - d.o) * K;
+    d.e.style.translate = (d.x - X) / K + 'px ' + (d.y + scrollY - Y - 14) / K + 'px';
+    tag.style.transform = 'translate(' + d.x + 'px,' + (d.y - 27) + 'px) translateX(-50%)';
+    let best, far = 1e9;
+    all.forEach(e => {
+      if (e === d.e) return;
+      const r = e.getBoundingClientRect(), dy = Math.max(r.top - d.y, d.y - r.bottom, 0), dx = Math.max(r.left - d.x, d.x - r.right, 0), n = dy * 1e4 + dx;
+      if (n < far) { far = n; best = { e, r, dy }; }
+    });
+    d.to = null; line.style.visibility = 'hidden';
+    if (!best) return;
+    const { e, r } = best, at = (d.x - r.left) / r.width, side = innerWidth >= 900 && !best.dy && of(d.e).p && of(e).p && alone(e) && (at < .27 ? 'left' : at > .73 ? 'right' : '');
+    const where = side || (d.y < r.top + r.height / 2 ? 'above' : 'below'), box = side || !e.parentElement.matches('.pair') ? r : e.parentElement.getBoundingClientRect(), T = 8;
+    d.to = { ref: +e.dataset.b, where };
+    const [x, y, w, h] = side ? [side === 'left' ? r.left : r.right - T, r.top, T, r.height] : [box.left, (where === 'above' ? box.top : box.bottom) - T / 2, box.width, T];
+    line.style.cssText = 'visibility:visible;width:' + w + 'px;height:' + h + 'px;transform:translate(' + x + 'px,' + y + 'px)';
+  };
+  const tick = () => {
+    if (!d || !d.on) return;
+    const edge = Math.min(110, innerHeight / 5), v = d.y < edge ? d.y - edge : d.y > innerHeight - edge ? d.y - innerHeight + edge : 0;
+    if (v) { const lo = d.o * (1 - K) - edge * 1.5, hi = d.o + (d.h - d.o) * K - innerHeight + edge * 1.5; if (v < 0 ? scrollY > lo : scrollY < hi) go(scrollY + Math.max(-22, Math.min(22, v / 4))); }
+    look(); requestAnimationFrame(tick);
+  };
+  const stop = send => {
+    const o = d; d = null;
+    if (!o) return;
+    if (!o.on) { if (send) parent.postMessage({ open: +o.e.dataset.b }, '*'); return; }
+    root.classList.remove('mk-moving'); o.e.classList.remove('mk-lift'); document.querySelectorAll('[data-b]').forEach(e => { e.style.translate = ''; }); line.style.visibility = 'hidden'; document.body.style.transformOrigin = ''; go(o.y0); put();
+    if (send && o.to) parent.postMessage({ move: +o.e.dataset.b, ref: o.to.ref, where: o.to.where }, '*');
+  };
+  tag.addEventListener('pointerdown', e => { if (e.button || !cur || d) return; e.preventDefault(); focus(); tag.setPointerCapture(e.pointerId); d = { e: cur, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; });
+  tag.addEventListener('pointermove', e => { if (!d) return; d.x = e.clientX; d.y = e.clientY; if (!d.on && Math.hypot(d.x - d.sx, d.y - d.sy) > 5) lift(); });
+  tag.addEventListener('pointerup', () => { if (d && d.on) look(); stop(1); });
+  tag.addEventListener('pointercancel', () => stop()); addEventListener('blur', () => stop());
+  addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
 })()<\/script>`;
 const tail = (doc, more) => { const i = Math.max(-1, ...[...doc.matchAll(/<\/body>/gi)].map(m => m.index)); return i < 0 ? doc + more : doc.slice(0, i) + more + doc.slice(i); };
 function draw(to) {
   clearTimeout(drawT);
   const pick = mode === 'mine' && picking; let doc = '';
-  if (mode === 'new') doc = now.blocks.length ? tail(pageOf(now, true), BRIDGE(keepY, to)) : '';
+  if (mode === 'new') doc = now.blocks.length ? tail(pageOf(now, true), BRIDGE(keepY, to) + MOVER(now.blocks.map(b => ({ n: BY.get(b.id).n, m: !pinned(b.id), p: canPair(b.id) })))) : '';
   else if (mine.src) {
     const d = applyMine(pick);
     if (pick) {
@@ -343,6 +440,10 @@ addEventListener('message', e => {
   if (e.source !== frame.contentWindow || !e.data) return;
   if (typeof e.data.y === 'number') keepY = e.data.y;
   if (Number.isInteger(e.data.pick) && mode === 'mine') aim(e.data.pick);
+  if (mode !== 'new') return;
+  const [b, ref] = [now.blocks[e.data.move], now.blocks[e.data.ref]];
+  if (b && ref) moveTo(b.id, ref.id, e.data.where);
+  if (now.blocks[e.data.open]) { open = e.data.open; drawNew(); if (matchMedia('(max-width: 900px)').matches) setView('edit'); $('rows').children[open].scrollIntoView({ block: 'center' }); }
 });
 function drawOut() {
   const n = mode === 'new' ? now.blocks.length : mine.list.length;
@@ -353,7 +454,7 @@ const past = { new: [], mine: [] };
 const keep = () => { if (mode === 'new') save('mk-new', now); else try { sessionStorage.setItem('mk-mine', JSON.stringify(mine)); } catch { /* Pages that are too large are not remembered */ } };
 function change(f, to) {
   const p = past[mode]; p.push(JSON.stringify(mode === 'new' ? now : mine)); if (p.length > 40) p.shift();
-  f(); keep(); drawSide(); draw(to);
+  f(); if (mode === 'new') now.blocks = inOrder(now.blocks); keep(); drawSide(); draw(typeof to === 'function' ? to() : to);
 }
 document.querySelectorAll('.undo').forEach(b => b.addEventListener('click', () => {
   const s = JSON.parse(past[mode].pop()), spare = mode === 'new' ? $('addBtn') : $('places'); if (mode === 'new') { now = { ...s, about: now.about }; open = -1; } else { mine = s; at = -1; }
@@ -372,23 +473,51 @@ function fill(box, kids, spare) {
 const option = (v, t, on, off) => { const o = el('option', '', t); o.value = v; o.selected = on; o.disabled = !!off; return o; };
 const field = (text, input) => { const l = el('label'); l.append(el('span', '', text), input); return l; };
 const pickOf = (list, val, none, set, taken = () => false) => { const s = el('select'); s.append(option('', none, !val), ...list.map(x => option(x.id, x.n, x.id === val, taken(x)))); s.addEventListener('change', () => set(s.value)); return s; };
-function moveRow(i, d) {
-  change(() => { const [b] = now.blocks.splice(i, 1); now.blocks.splice(i + d, 0, b); if (open === i) open = i + d; }, i + d);
-  const li = $('rows').children[i + d], bs = li.querySelectorAll('.icon-btn'), b = bs[d < 0 ? 0 : 1]; (b.disabled ? bs[d < 0 ? 1 : 0] : b).focus();
-  $('say').textContent = `“${BY.get(now.blocks[i + d].id).n}” moved to position ${i + d + 1}`;
+const whereIs = id => now.blocks.findIndex(b => b.id === id), orderKey = list => list.map(b => b.id + b.by).join();
+function moveTo(id, ref, where) {
+  const next = place(now.blocks, id, ref, where);
+  if (orderKey(next) === orderKey(now.blocks)) return false;
+  const was = now.blocks[open]?.id;
+  change(() => { now.blocks = next; open = was ? whereIs(was) : -1; }, () => whereIs(id));
+  const i = whereIs(id), mate = now.blocks[i].by ? now.blocks[i - 1] : now.blocks[i + 1]?.by && now.blocks[i + 1];
+  $('say').textContent = mate ? `“${BY.get(id).n}” and “${BY.get(mate.id).n}” are side by side` : `“${BY.get(id).n}” moved to position ${i + 1}`;
+  return true;
+}
+/* Moving without dragging: arrow keys and buttons share this. Returns which part to go next to, and on which side */
+function stepOf(id, way) {
+  const lines = linesOf(now.blocks), n = lines.findIndex(l => l.some(b => b.id === id)), l = lines[n], mate = l.find(b => b.id !== id), ok = m => m && !pinned(m[0].id);
+  if (way === 'up') return mate ? [mate.id, 'above'] : ok(lines[n - 1]) && [lines[n - 1][0].id, 'above'];
+  if (way === 'down') return mate ? [mate.id, 'below'] : ok(lines[n + 1]) && [lines[n + 1][0].id, 'below'];
+  if (mate) return (l[0] === mate) === (way === 'left') && [mate.id, way];
+  const m = canPair(id) && [lines[n - 1], lines[n + 1]].find(m => m && m.length === 1 && canPair(m[0].id));
+  return m && [m[0].id, way];
+}
+function step(id, way, cls = 'grip') {
+  const to = stepOf(id, way);
+  if (!to || !moveTo(id, ...to)) return;
+  const li = $('rows').children[whereIs(id)], b = li.querySelector('.' + cls); (b && !b.disabled ? b : li.querySelector('.grip')).focus();
 }
 function drawNew() {
-  $('rowsEmpty').hidden = !!now.blocks.length;
+  if (drag) endDrag();
+  $('rowsEmpty').hidden = !!now.blocks.length; $('rowsHint').hidden = now.blocks.length < 2;
   fill($('rows'), now.blocks.map((b, i) => {
     const it = BY.get(b.id), li = el('li'), top = el('div', 'r-top'), name = el('button', 'r-name', it.n), plain = kindOf(it) === 'block' && !TOP.includes(b.id);
     const about = [b.t, b.move && BY.get(b.move).n, b.bg && BY.get(b.bg).n].filter(Boolean).join(' · ') || CAT[it.c];
     name.type = 'button'; name.append(el('small', '', about)); name.setAttribute('aria-expanded', open === i);
     name.addEventListener('click', () => { open = open === i ? -1 : i; drawNew(); frame.contentWindow.postMessage({ to: i }, '*'); $('rows').children[i].querySelector('.r-name').focus(); });
-    const up = iconBtn('up', `Move up: ${it.n}`, () => moveRow(i, -1)), down = iconBtn('down', `Move down: ${it.n}`, () => moveRow(i, 1)); up.disabled = !i; down.disabled = i === now.blocks.length - 1;
-    top.append(name, up, down, iconBtn('cut', `Remove: ${it.n}`, () => { open = -1; change(() => now.blocks.splice(i, 1)); toast(`Removed “${it.n}”. You can undo this`); }));
+    li.dataset.id = b.id; li.classList.toggle('half', !!(b.by || now.blocks[i + 1]?.by));
+    const grip = pinned(b.id) ? el('span', 'r-pin') : iconBtn('grip', `Move: ${it.n}`, () => name.click());
+    if (pinned(b.id)) li.classList.add('pinned');
+    else { grip.classList.add('grip'); grip.title = 'Drag to move, or use the arrow keys'; grip.addEventListener('keydown', e => { const way = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key]; if (way) { e.preventDefault(); step(b.id, way); } }); }
+    top.append(grip, name, iconBtn('cut', `Remove: ${it.n}`, () => { open = -1; change(() => { if (now.blocks[i + 1]?.by && !b.by) now.blocks[i + 1].by = 0; now.blocks.splice(i, 1); }); toast(`Removed “${it.n}”. You can undo this`); }));
     li.append(top);
     if (open === i) {
       const more = el('div', 'r-more');
+      if (!pinned(b.id)) {
+        const go = el('div', 'chips full'), mate = li.classList.contains('half');
+        [['up', 'Move up'], ['down', 'Move down'], ...(mate ? [b.by ? ['left', 'Swap to left'] : ['right', 'Swap to right']] : canPair(b.id) ? [['right', 'Put side by side']] : [])].forEach(([way, text]) => { const x = el('button', 'chip go-' + way, text); x.type = 'button'; x.disabled = !stepOf(b.id, way); x.addEventListener('click', () => step(b.id, way, 'go-' + way)); go.append(x); });
+        more.append(go);
+      }
       if (plain) {
         const t = el('input'); t.type = 'text'; t.value = b.t; t.maxLength = 60; t.placeholder = 'Optional';
         t.addEventListener('focus', () => past.new.push(JSON.stringify(now)), { once: true });
@@ -406,6 +535,85 @@ function drawNew() {
   $('easeBox').hidden = !now.blocks.some(b => b.move); $('easeSel').value = now.ease;
   if ($('about').value !== now.about) $('about').value = now.about;
 }
+/* ---------- Drag to move ----------
+   With a mouse, grab the whole card. On a phone, grab the dots or hold the card. The others make room; let go to place it */
+let drag = null;
+const rowsBox = $('rows'), calm = matchMedia('(prefers-reduced-motion: reduce)'), cards = () => [...rowsBox.children].filter(li => li.dataset.id);
+const slide = (li, was, z, ms = 200) => { const r = li.getBoundingClientRect(), x = was.left - r.left, y = was.top - r.top; if (!calm.matches && (x || y)) li.animate([{ transform: `translate(${x / z}px,${y / z}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.7,.2,1)' }); };
+function arrange(next, spare) {
+  const z = drag.z, all = cards(), was = all.map(li => li.getBoundingClientRect());
+  all.forEach(li => { li.getAnimations().forEach(a => a.cancel()); const i = next.findIndex(b => b.id === li.dataset.id); li.style.order = i * 2; li.classList.toggle('half', !!(next[i].by || next[i + 1]?.by)); });
+  drag.spare.hidden = !spare;
+  if (spare) { const i = Math.max(-1, ...drag.prev.map(id => { const n = next.findIndex(b => b.id === id); return next[n + 1]?.by ? n + 1 : n; })); drag.spare.style.order = i * 2 + 1; }
+  all.forEach((li, i) => { if (li !== drag.li) slide(li, was[i], z); });
+}
+function lift() {
+  const { li, id } = drag, lines = linesOf(now.blocks), n = lines.findIndex(l => l.some(b => b.id === id)), r = li.getBoundingClientRect(), z = r.width / li.offsetWidth;
+  clearTimeout(drag.timer); getSelection().removeAllRanges();
+  const ghost = el('ol', 'rows r-ghost'), copy = li.cloneNode(true); copy.querySelector('.r-more')?.remove(); ghost.append(copy); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; ghost.style.width = r.width / z + 'px'; document.body.append(ghost);
+  li.classList.add('slot'); document.documentElement.classList.add('dragging');
+  const spare = el('li', 'r-spare'); spare.style.height = li.getBoundingClientRect().height / z + 'px'; spare.hidden = true; rowsBox.append(spare);
+  Object.assign(drag, { on: true, ghost, spare, z, n, key: '', next: now.blocks, ox: r.left - drag.sx, oy: r.top - drag.sy, prev: (lines[n - 1] || []).map(b => b.id) });
+  const box = new Map(cards().map(c => [c.dataset.id, c.getBoundingClientRect()]));
+  drag.lines = lines.map(l => ({ ids: l.map(b => b.id), top: box.get(l[0].id).top + scrollY, bottom: Math.max(...l.map(b => box.get(b.id).bottom)) + scrollY }));
+  navigator.vibrate?.(8); follow();
+}
+/* Positions are measured at pick-up, so cards do not jump back and forth */
+function spotOf() {
+  const { lines, n, id } = drag, y = drag.y + scrollY, dx = drag.x - drag.sx, far = Math.abs(dx) > 48 * drag.z, side = dx < 0 ? 'left' : 'right';
+  let k = lines.findIndex(l => y < l.bottom + 5); if (k < 0) k = lines.length - 1;
+  const l = lines[k], mate = l.ids.find(x => x !== id);
+  if (k === n) return mate && far && (l.ids[0] === mate) === (side === 'left') ? [mate, side] : null;
+  if (far && l.ids.length === 1 && canPair(id) && canPair(mate)) return [mate, side];
+  return [mate, y < (l.top + l.bottom) / 2 ? 'above' : 'below'];
+}
+function follow() {
+  if (!drag?.on) return;
+  const top = 130, low = innerHeight - 100, v = drag.y < top ? drag.y - top : drag.y > low ? drag.y - low : 0;
+  if (v) scrollBy({ top: Math.max(-14, Math.min(14, v / 5)), behavior: 'instant' });
+  drag.ghost.style.transform = `translate(${(drag.x + drag.ox) / drag.z}px,${(drag.y + drag.oy) / drag.z}px)`;
+  const to = spotOf(), key = String(to);
+  if (key !== drag.key) { drag.key = key; drag.to = to; drag.next = to ? place(now.blocks, drag.id, ...to) : now.blocks; arrange(drag.next, to && /left|right/.test(to[1]) && drag.lines[drag.n].ids.length === 1); }
+  requestAnimationFrame(follow);
+}
+/* drop means place it; otherwise it goes back */
+function endDrag(drop) {
+  if (drop && drag.on) drag.to = spotOf();
+  const d = drag; drag = null; clearTimeout(d.timer);
+  if (!d.on) return;
+  const from = d.ghost.firstChild.getBoundingClientRect();
+  d.li.classList.remove('slot'); d.spare.remove(); cards().forEach(li => { li.style.order = ''; const i = whereIs(li.dataset.id); li.classList.toggle('half', !!(now.blocks[i]?.by || now.blocks[i + 1]?.by)); });
+  document.documentElement.classList.remove('dragging'); d.ghost.remove();
+  if (drop && d.to) moveTo(d.id, ...d.to);
+  const li = cards().find(x => x.dataset.id === d.id);
+  if (li) { slide(li, from, d.z, 240); if (drop) li.querySelector('.grip').focus({ preventScroll: true, focusVisible: false }); }
+}
+rowsBox.addEventListener('pointerdown', e => {
+  const li = e.target.closest('li');
+  if (drag || mode !== 'new' || e.button || !e.isPrimary || !li?.dataset.id || li.classList.contains('pinned') || e.target.closest('.r-more,.icon-btn:not(.grip)')) return;
+  const now = !!e.target.closest('.grip') || e.pointerType === 'mouse';
+  drag = { id: li.dataset.id, li, now, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pid: e.pointerId };
+  if (!now) drag.timer = setTimeout(lift, 320);
+});
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.on) return;
+  const go = Math.hypot(drag.x - drag.sx, drag.y - drag.sy);
+  if (drag.now && go > 5) { rowsBox.setPointerCapture?.(e.pointerId); lift(); } else if (!drag.now && go > 9) endDrag();
+});
+addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  /* Letting go should not count as a click */
+  if (drag.on) { const no = c => { c.preventDefault(); c.stopPropagation(); }; addEventListener('click', no, { capture: true, once: true }); setTimeout(() => removeEventListener('click', no, true), 50); }
+  endDrag(true);
+});
+addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.pid) endDrag(); });
+addEventListener('blur', () => { if (drag) endDrag(); });
+addEventListener('keydown', e => { if (drag?.on && e.key === 'Escape') { e.preventDefault(); endDrag(); } });
+rowsBox.addEventListener('touchmove', e => { if (drag?.on) e.preventDefault(); }, { passive: false });
+rowsBox.addEventListener('contextmenu', e => { if (drag) e.preventDefault(); });
+
 [['', 'Original'], ...PALS.map(p => [p.id, p.n])].forEach(([id, n]) => {
   const c = colorsOf(id), b = el('button', '', ''), i = el('i'); b.type = 'button'; b.dataset.pal = id;
   (id ? BY.get(id).pal : [c.bg, c.ink, c.link, c.fill]).forEach(v => { const x = el('b'); x.style.background = v; i.append(x); });
@@ -421,7 +629,7 @@ function putIn(s, ids) {
   const its = ids.map(id => BY.get(id)).filter(Boolean), by = k => its.filter(it => kindOf(it) === k), has = id => s.blocks.some(b => b.id === id);
   const fresh = [...by('block'), ...by('rule')].filter(it => !has(it.id)).sort((a, b) => RANK(a) - RANK(b)).map(it => B(it.id));
   /* When only small parts are saved, start with a headline so it looks like a page */
-  if (!s.blocks.length) s.blocks = fresh.some(b => RANK(BY.get(b.id)) === 1) ? fresh : [...fresh.filter(b => TOP.includes(b.id)), B('ty-hero'), ...fresh.filter(b => !TOP.includes(b.id))]; else { const end = s.blocks.findIndex(b => RANK(BY.get(b.id)) >= 8); s.blocks.splice(end < 0 ? s.blocks.length : end, 0, ...fresh); }
+  if (!s.blocks.length) s.blocks = fresh.some(b => RANK(BY.get(b.id)) === 1) ? fresh : [...fresh.filter(b => TOP.includes(b.id)), B('ty-hero'), ...fresh.filter(b => !TOP.includes(b.id))]; else { let end = s.blocks.findIndex(b => RANK(BY.get(b.id)) >= 8); while (s.blocks[end]?.by) end--; s.blocks.splice(end < 0 ? s.blocks.length : end, 0, ...fresh); }
   const plain = () => s.blocks.filter(b => kindOf(BY.get(b.id)) === 'block' && !TOP.includes(b.id) && b.id !== 'ux-thumb'), left = [];
   if (!plain().length && by('move').concat(by('bg')).length) s.blocks.push(B('ty-hero'));
   const lay = (k, key) => by(k).filter(it => !s.blocks.some(b => b[key] === it.id)).forEach(it => { const spot = plain().find(b => !b[key] && (key !== 'move' || (BY.get(b.id).c !== 'scroll' && !STILL.includes(b.id)))); if (spot) spot[key] = it.id; else left.push(it.n); });
@@ -564,7 +772,7 @@ function drawAdd() {
   $('addList').replaceChildren(...(list.length ? list.map(it => {
     const li = el('li'), used = !mineMode && now.blocks.some(b => b.id === it.id), b = el('button', '', it.n); b.type = 'button'; b.disabled = used;
     b.append(el('small', '', used ? 'Already on the page' : it.d));
-    b.addEventListener('click', () => { $('addDlg').close(); if (mineMode) return addMine(it.id); const end = now.blocks.findIndex(x => RANK(BY.get(x.id)) >= 8), n = TOP.includes(it.id) ? 0 : end < 0 || RANK(it) >= 8 ? now.blocks.length : end; open = n; change(() => now.blocks.splice(n, 0, B(it.id)), n); toast(`Added “${it.n}”`); }); li.append(b); return li;
+    b.addEventListener('click', () => { $('addDlg').close(); if (mineMode) return addMine(it.id); let end = now.blocks.findIndex(x => RANK(BY.get(x.id)) >= 8); while (now.blocks[end]?.by) end--; const n = TOP.includes(it.id) ? 0 : end < 0 || RANK(it) >= 8 ? now.blocks.length : end; change(() => { now.blocks = inOrder([...now.blocks.slice(0, n), B(it.id), ...now.blocks.slice(n)]); open = whereIs(it.id); }, () => open); toast(`Added “${it.n}”`); }); li.append(b); return li;
   }) : []));
 }
 const openAdd = () => { cat = mode === 'new' ? 'block' : ''; $('addQ').value = ''; $('addT').textContent = mode === 'new' ? 'Add a part' : 'Which part to use here'; drawAdd(); $('addDlg').showModal(); $('addDlg').firstElementChild.scrollTop = 0; if (matchMedia('(pointer: fine)').matches) $('addQ').focus(); };
