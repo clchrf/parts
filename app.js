@@ -18,6 +18,8 @@ const ORDER = GROUPS.flatMap(g => Object.keys(g[3])).flatMap(c => LIB.filter(x =
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const FROG = `<svg viewBox="-0.5 2 80.7 58.1" aria-hidden="true"><path d="M76.2 10.7Q75.0 9.1 73.0 7.4Q71.0 5.7 68.9 4.7Q66.8 3.6 65.3 3.3Q63.9 3.0 62.5 3.1Q61.0 3.3 59.4 4.1Q57.8 4.9 55.5 6.8Q53.3 8.8 52.2 10.4Q51.1 12.1 47.2 11.8Q43.3 11.5 39.2 11.6Q35.2 11.6 32.3 12.0Q29.4 12.4 27.3 13.2Q25.2 14.0 24.7 13.9Q24.2 13.9 23.3 11.8Q22.4 9.8 20.8 8.5Q19.2 7.2 17.4 6.7Q15.5 6.1 13.3 6.5Q11.2 6.8 9.7 7.7Q8.1 8.6 6.3 10.4Q4.5 12.3 3.2 14.3Q2.0 16.4 1.4 18.3Q0.7 20.2 0.7 22.1Q0.6 23.9 1.0 25.5Q1.4 27.1 2.2 28.6Q3.0 30.0 4.2 31.2Q5.4 32.4 5.4 32.8Q5.4 33.2 4.3 35.5Q3.2 37.7 2.8 39.6Q2.4 41.5 2.5 43.1Q2.6 44.7 3.0 45.9Q3.4 47.1 5.0 49.1Q6.5 51.2 8.8 52.8Q11.2 54.4 14.1 55.6Q17.0 56.8 20.7 57.6Q24.4 58.4 29.6 58.7Q34.8 59.0 41.8 58.8Q48.7 58.5 54.0 57.5Q59.2 56.5 62.5 55.3Q65.9 54.1 68.2 52.8Q70.4 51.5 71.5 50.5Q72.7 49.5 74.0 47.6Q75.4 45.7 76.0 43.9Q76.7 42.1 76.9 39.5Q77.1 36.8 76.5 33.5Q75.9 30.1 76.8 28.4Q77.8 26.7 78.5 24.1Q79.1 21.4 79.0 19.4Q79.0 17.3 78.2 14.8Q77.3 12.3 76.2 10.7Z" fill="#c4cc83"/><g transform="rotate(33 12.56 18.11)"><ellipse class="eye" cx="12.56" cy="18.11" rx="3.74" ry="4.30" fill="#596239"/></g><g transform="rotate(165 64.40 16.43)"><ellipse class="eye" cx="64.40" cy="16.43" rx="3.85" ry="4.28" fill="#596239"/></g><path d="M41.1 19.4Q40.9 19.2 40.2 19.6Q39.6 19.9 39.0 20.1Q38.3 20.2 37.5 20.2Q36.6 20.2 35.6 19.9Q34.7 19.5 34.4 19.5Q34.1 19.5 34.0 19.8Q33.9 20.1 34.1 20.3Q34.3 20.5 35.1 20.8Q36.0 21.1 37.2 21.1Q38.4 21.2 39.6 20.9Q40.8 20.5 41.0 20.3Q41.3 20.1 41.4 19.8Q41.4 19.5 41.1 19.4Z" fill="#596239"/></svg>`;
 const I = {
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
   replay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.3-5.2M5 4v4h4"/></svg>',
   big: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/></svg>',
   heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15.3 4 9.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.4C20 15.3 12 20 12 20z"/></svg>',
@@ -63,13 +65,15 @@ function notes(it) {
     it.b
   ].filter(Boolean).map(s => '- ' + s).join('\n');
 }
+/* 中文版寫成「淡入」（Fade in）；英文版的名稱和術語相同時只寫一次 */
+const nameOf = it => it.n === it.e ? `「${it.n}」` : `「${it.n}」（${it.e}）`;
 const uxAsk = it => `使用者的感覺：「${it.say}」
 我想要變成：${it.d}
 要改的地方：【在這裡寫位置，例如：訂位頁的表單】
 
 請照這樣做：
 ${it.do.map(s => '- ' + s).join('\n')}`;
-const promptOf = (it, o) => it.say ? `請幫我改善網頁的使用體驗：「${it.n}」（${it.e}）。
+const promptOf = (it, o) => it.say ? `請幫我改善網頁的使用體驗：${nameOf(it)}。
 
 ${uxAsk(it)}
 - 外觀要配合我網頁現有的樣子，下面的程式碼只是參考做法。
@@ -79,7 +83,7 @@ ${uxAsk(it)}
 參考程式碼：
 \`\`\`html
 ${joinCode(codeOf(it, o))}
-\`\`\`` : `請在我的網頁加上「${it.n}」（${it.e}）。
+\`\`\`` : `請在我的網頁加上${nameOf(it)}。
 
 它的樣子：${it.d.replace(/點(一個就複製那個 SVG|色塊複製色碼)。$/, '')}
 要放在哪裡：【在這裡寫位置，例如：首頁的標題】
@@ -93,7 +97,7 @@ ${joinCode(codeOf(it, o))}
 \`\`\``;
 const promptAll = list => `請在我的網頁加上下面 ${list.length} 種效果。整個網頁的風格要一致，class 名稱不要互相衝突，也請保留「減少動態效果」的設定。
 ${list.map((it, i) => `
-## ${i + 1}. ${it.n}（${it.e}）
+## ${i + 1}. ${nameOf(it)}
 ${it.say ? uxAsk(it) : `它的樣子：${it.d}
 要放在哪裡：【在這裡寫位置】`}
 \`\`\`html
@@ -257,7 +261,7 @@ function card(it) {
     const row = el('div', 'vs-row'); c.classList.add('ux');
     row.append(compare(host.bad, bad => { host.bad = bad; mount(host, it); }, it.n), tools); b.append(row);
   }
-  b.append(el('div', 'label', it.e), h);
+  b.append(el('div', 'label', it.n === it.e ? CAT[it.c] : it.e), h);
   if (it.say) b.append(el('p', 'say', `「${it.say}」`));
   b.append(el('p', '', it.d), acts);
   c.append(st, b);
@@ -278,7 +282,7 @@ function drawPicks() {
   if (cur) { const on = picks.includes(cur.id); $('dPick').setAttribute('aria-pressed', on); $('dPick').textContent = on ? '已收藏' : '收藏'; }
   $('pickList').replaceChildren(...picks.map(id => {
     const it = BY.get(id), li = el('li'), s = el('span', '', it.n), x = el('button', 'chip', '拿掉');
-    s.append(el('small', '', it.e)); x.type = 'button'; x.setAttribute('aria-label', '拿掉：' + it.n);
+    s.append(el('small', '', it.n === it.e ? CAT[it.c] : it.e)); x.type = 'button'; x.setAttribute('aria-label', '拿掉：' + it.n);
     x.addEventListener('click', () => { togglePick(id); if (!picks.length) $('listDlg').close(); }); li.append(s, x); return li;
   }));
 }
@@ -309,7 +313,7 @@ function drawAccent() {
 const again = force => { dHost.item = cur; if (force) forceUntil = performance.now() + 3000; mount(dHost, cur, { ...opt, big: 1, still: force ? false : paused }); drawCode(); };
 function show(it) {
   cur = it; opt = {};
-  $('dTerm').textContent = `${CAT[it.c]}・${it.e}`; $('dName').textContent = it.n; $('dDesc').textContent = it.d;
+  $('dTerm').textContent = it.n === it.e ? CAT[it.c] : `${CAT[it.c]}・${it.e}`; $('dName').textContent = it.n; $('dDesc').textContent = it.d;
   $('dStage').classList.toggle('tall', !!it.say);
   $('dSay').textContent = it.say ? `「${it.say}」` : ''; $('dSay').hidden = !it.say;
   $('dDoBox').hidden = !it.do; $('dDo').replaceChildren(...(it.do || []).map(t => el('li', '', t)));
@@ -369,7 +373,7 @@ function search(q) {
   $('hints').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === q));
   if (!query) { fill($('resGrid'), []); return; }
   const words = query.split(/\s+/);
-  shown = ORDER.filter(x => words.every(w => HAY.get(x).includes(w))).sort((a, b) => b.n.includes(words[0]) - a.n.includes(words[0]));
+  shown = ORDER.filter(x => words.every(w => HAY.get(x).includes(w))).sort((a, b) => b.n.toLowerCase().includes(words[0]) - a.n.toLowerCase().includes(words[0]));
   $('resTitle').textContent = q.trim();
   $('resSub').textContent = shown.length ? `找到 ${shown.length} 個` : '沒有找到。換個說法試試，例如「標題」「照片」「等待」。';
   fill($('resGrid'), shown);
@@ -400,7 +404,7 @@ frogDo('spring-pop');
 $('luckyBtn').addEventListener('click', () => openItem(ORDER[Math.floor(Math.random() * ORDER.length)].id, ORDER));
 
 /* ---------- 暫停、主題、選單 ---------- */
-function drawPause() { $('pauseBtn').setAttribute('aria-pressed', paused); $('pauseBtn').textContent = paused ? '播放動態' : '暫停動態'; }
+function drawPause() { $('pauseBtn').setAttribute('aria-pressed', paused); const t = paused ? '播放動態' : '暫停動態'; $('pauseBtn').innerHTML = `${paused ? I.play : I.pause}<span>${t}</span>`; $('pauseBtn').setAttribute('aria-label', t); $('pauseBtn').title = t; }
 function setPaused(v) {
   paused = v; drawPause();
   document.querySelectorAll('.host').forEach(h => { if (h.on && h !== frogHost && h !== dHost) mount(h, h.on); });

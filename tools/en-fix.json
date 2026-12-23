@@ -1,0 +1,100 @@
+{
+ "items-ux.js": [
+  [
+   "value=\"0912 345678\"",
+   "value=\"91 234567\""
+  ],
+  [
+   "digits.length === 10",
+   "digits.length === 8"
+  ],
+  [
+   "replace(/(\\d{4})(\\d{3})(\\d{3})/, '$1-$2-$3')",
+   "replace(/(\\d{4})(\\d{4})/, '$1 $2')"
+  ],
+  [
+   "digits.length < 10 ?",
+   "digits.length < 8 ?"
+  ],
+  [
+   "10 - digits.length",
+   "8 - digits.length"
+  ],
+  [
+   "digits.length - 10",
+   "digits.length - 8"
+  ],
+  [
+   "/^\\d{10}$/",
+   "/^\\d{8}$/"
+  ],
+  [
+   "0912|",
+   "9123|"
+  ]
+ ],
+ "items-layout.js": [
+  [
+   "ㄊㄧㄠˋ",
+   "ㄊㄧㄠ"
+  ],
+  [
+   "<h3>單次</h3><b>900</b>",
+   "<h3>單次</h3><b>$30</b>"
+  ],
+  [
+   "<b>3,200</b>",
+   "<b>$100</b>"
+  ],
+  [
+   "平均一堂 800",
+   "平均一堂"
+  ],
+  [
+   ".ty-ruby rt { color",
+   ".ty-ruby rt { font-family: Arial, sans-serif; color"
+  ]
+ ],
+ "index.html": [
+  [
+   "<html lang=\"zh-Hant\">",
+   "<html lang=\"en\">"
+  ],
+  [
+   "A Traditional Chinese library",
+   "An English library"
+  ],
+  [
+   "<link rel=\"canonical\" href=\"https://parts.clchrf.com/\">",
+   "<link rel=\"canonical\" href=\"https://parts.clchrf.com/en/\">"
+  ],
+  [
+   "<meta property=\"og:url\" content=\"https://parts.clchrf.com/\">",
+   "<meta property=\"og:url\" content=\"https://parts.clchrf.com/en/\">"
+  ],
+  [
+   "img/share.png",
+   "img/share-en.png"
+  ],
+  [
+   "href=\"en/\" lang=\"en\" hreflang=\"en\" aria-label=\"English\">EN<",
+   "href=\"../\" lang=\"zh-Hant\" hreflang=\"zh-Hant\">中文<"
+  ],
+  [
+   "family=Noto+Serif+TC:wght@400;700&display=swap\">",
+   "family=Noto+Serif+TC:wght@400;700&display=swap\">\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@200..900&text=%E2%80%98%E2%80%99%E2%80%9C%E2%80%9D%E2%80%A6%C2%B7&display=swap\">"
+  ]
+ ],
+ "items-motion.js": [
+  [
+   "<span>把想法</span><span>變成</span><span>真的東西</span>",
+   "<span>把想法</span> <span>變成</span> <span>真的東西</span>"
+  ]
+ ],
+ "items-assets.js": [
+  [
+   "<b>週末市集</b><span>入場券",
+   "<b>Open day</b><span>入場券"
+  ]
+ ]
+}

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Web Parts Shop</title>
+<meta name="claude:search" content="An English library of user experience patterns, web animations, page transitions, image and text layouts, backgrounds, shapes, colour palettes and easing curves. Each experience pattern starts from what a frustrated visitor would say and can be tried with and without the fix. Every entry plays live in a card; search it, change speed and colour, then copy a prompt for an AI coding tool or the HTML, CSS and JavaScript. Soft grey or black ground, rounded cards, pill buttons and a green frog that acts out each move. Also called a motion gallery or UI effects cheat sheet.">
+<meta name="description" content="User experience patterns, animations, transitions, layouts and assets for web pages. See each one live and copy it.">
+<link rel="canonical" href="https://parts.clchrf.com/en/">
+<link rel="alternate" hreflang="zh-Hant" href="https://parts.clchrf.com/">
+<link rel="alternate" hreflang="en" href="https://parts.clchrf.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://parts.clchrf.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Web Parts Shop">
+<meta property="og:description" content="Experience, motion, transitions, layouts and assets. All the parts for making web pages.">
+<meta property="og:url" content="https://parts.clchrf.com/en/">
+<meta property="og:image" content="https://parts.clchrf.com/img/share-en.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/frog.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@200..900&text=%E2%80%98%E2%80%99%E2%80%9C%E2%80%9D%E2%80%A6%C2%B7&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top"><img src="../img/frog.svg" alt=""><span>Web Parts Shop</span></a>
+    <nav class="nav-links" id="mainNav" aria-label="Main menu">
+      <a href="#ux">Experience</a>
+      <a href="#motion">Motion</a>
+      <a href="#transition">Transitions</a>
+      <a href="#layout">Layouts</a>
+      <a href="#assets">Assets</a>
+    </nav>
+    <div class="nav-tools">
+      <button type="button" class="lang-btn" id="pauseBtn" aria-pressed="false">Pause motion</button>
+      <a class="lang-btn" id="langBtn" href="../" lang="zh-Hant" hreflang="zh-Hant">中文</a>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+      <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m1" d="M4 7h16"/><path class="m2" d="M4 12h16"/><path class="m3" d="M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <section class="hero">
+    <div>
+      <h1 class="hero-title rise d1">Web Parts Shop</h1>
+      <p class="lead rise d2">Experience, motion, transitions, layouts and assets. All the parts for making web pages. Don’t know the name? Search by feeling.</p>
+      <div class="btns rise d3">
+        <a class="pill dark" href="#find">Start browsing</a>
+        <button type="button" class="pill gray" id="luckyBtn">Surprise me</button>
+      </div>
+    </div>
+    <div class="frog-stage rise d2">
+      <p class="frog-say" id="frogSay" role="status"></p>
+      <div class="frog-host" id="frogHost"></div>
+      <div class="frog-moves" id="frogMoves" role="group" aria-label="Ask the frog to show a move"></div>
+    </div>
+  </section>
+
+  <section class="find" id="find">
+    <label class="find-box" for="q">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5"/></svg>
+      <input type="search" id="q" placeholder="Try: confusing, button, page change" aria-label="Search parts" autocomplete="off">
+    </label>
+    <div class="chips" id="hints"></div>
+  </section>
+
+  <section class="sec" id="results" hidden>
+    <div class="sec-head"><h2 id="resTitle"></h2><p id="resSub" role="status"></p></div>
+    <div class="tool-grid" id="resGrid"></div>
+  </section>
+
+  <div id="groups"></div>
+
+  <section class="card tips" id="tips">
+    <h2>Three things to know before adding motion</h2>
+    <div class="tips-grid">
+      <div><h3>Seen often? Keep it short</h3><p>Buttons and menus should respond in about 0.2 seconds, and entrances take 0.5 to 0.8. The more often something is pressed each day, the less it should move.</p></div>
+      <div><h3>One star per screen</h3><p>When many things move at once, nobody knows where to look. Choose the most important one and let the rest appear quietly.</p></div>
+      <div><h3>Motion makes some people dizzy</h3><p>All code copied here respects the “reduce motion” setting. Anything that moves for more than five seconds should have a way to pause it.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>Text, numbers and pictures in the cards are only examples</span>
+</footer>
+
+<div class="tray" id="tray" hidden>
+  <button type="button" id="trayList"><span id="trayN"></span></button>
+  <button type="button" class="main" id="trayCopy">Copy all for AI</button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="dlg" aria-labelledby="dName">
+  <div class="pd">
+    <button type="button" class="pd-close" data-close aria-label="Close">×</button>
+    <div class="label" id="dTerm"></div>
+    <h2 id="dName"></h2>
+    <p class="say" id="dSay"></p>
+    <p class="pd-pitch" id="dDesc"></p>
+    <div class="stage big" id="dStage"></div>
+    <div class="ctl" id="dCtl">
+      <div id="dVs"></div>
+      <button type="button" class="chip" id="dReplay">Replay</button>
+      <label id="dSpeedBox" for="dSpeed">Speed <input type="range" id="dSpeed" min="0.4" max="2.5" step="0.1" value="1"><output id="dSpeedV">1×</output></label>
+      <div class="dots" id="dColorBox" role="group" aria-label="Main"></div>
+    </div>
+    <p class="support" id="dSupport"></p>
+    <div class="do" id="dDoBox"><h3>How to do it</h3><ul id="dDo"></ul></div>
+    <div class="code-head">
+      <div class="seg" id="dTabs" role="group" aria-label="Choose what to copy"></div>
+      <button type="button" class="pill dark" id="dCopy">Copy</button>
+    </div>
+    <pre class="code" id="dCode" tabindex="0"></pre>
+    <div class="pd-nav"><button type="button" class="chip" id="dPrev">‹ Previous</button><button type="button" class="chip" id="dPick" aria-pressed="false"></button><button type="button" class="chip" id="dNext">Next ›</button></div>
+  </div>
+</dialog>
+
+<dialog id="listDlg" aria-labelledby="listT">
+  <div class="pd">
+    <button type="button" class="pd-close" data-close aria-label="Close">×</button>
+    <h2 id="listT">My picks</h2>
+    <ul class="picks" id="pickList"></ul>
+    <div class="btns"><button type="button" class="pill dark" id="listCopy">Copy all for AI</button><button type="button" class="pill gray" id="listClear">Clear all</button></div>
+  </div>
+</dialog>
+
+<script src="items-ux.js"></script>
+<script src="items-motion.js"></script>
+<script src="items-transition.js"></script>
+<script src="items-layout.js"></script>
+<script src="items-assets.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

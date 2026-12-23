@@ -47,7 +47,7 @@ button{cursor:pointer}
 .nav-links a{color:var(--ink-2);text-decoration:none;white-space:nowrap}
 .nav-links a:hover,.nav-links a[aria-current]{color:var(--ink)}
 .nav-tools{display:flex;align-items:center;gap:6px;flex:none}
-.lang-btn{border:none;background:var(--fill);font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px}
+.lang-btn{text-decoration:none;white-space:nowrap;border:none;background:var(--fill);font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px}
 .lang-btn[aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
 .icon-btn{width:34px;height:34px;padding:0;border:none;border-radius:50%;background:transparent;display:grid;place-items:center}
 .icon-btn:hover,.lang-btn:not([aria-pressed=true]):hover{background:var(--line)}
@@ -207,3 +207,17 @@ dialog::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);bac
 .picks span small{display:block;color:var(--ink-3);font-size:13px;font-weight:500}
 
 @media (prefers-reduced-motion: reduce){ *,::before,::after{animation:none!important;transition:none!important} }
+
+/* 英文版：引號和撇號改用半形，字母仍然和中文版同一套（只載入這幾個標點） */
+:root:lang(en){--font:-apple-system,BlinkMacSystemFont,"Source Sans 3","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+:root:lang(en) :is(.tool-body,.pd) .say{text-indent:-.42em}
+
+/* 上方按鈕：小螢幕只留圖示，才放得下語言切換 */
+#pauseBtn svg{display:none}
+@media (max-width:900px){
+  #pauseBtn{width:36px;height:36px;padding:0;display:grid;place-items:center}
+  #pauseBtn svg{display:block;width:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #pauseBtn span{display:none}
+}
+@media (min-width:701px) and (max-width:900px){ .nav-links{gap:16px} }
+@media (max-width:430px), (min-width:701px) and (max-width:800px){ :root:lang(en) .brand span{display:none} }

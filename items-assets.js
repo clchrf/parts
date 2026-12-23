@@ -275,8 +275,8 @@ window.LIB = window.LIB || [];
     /* 淺色塊配深字、深色塊配白字 */
     id, n, e, d: d + '點色塊複製色碼。', k: '配色 顏色 色票 ' + k, full: 1, noTune: 1, pal: c,
     h: `<div class="${id}">${c.map((x, i) => `<button data-copy="${x}" aria-label="複製 ${x}" style="background:${x};color:${onColor(x)}">${['底色', '文字', '主色', '輔助', '點綴'][i]}<b>${x}</b></button>`).join('')}</div>`,
-    s: `.${id} { display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1fr 1fr; width: 100%; height: 100% }
-.${id} button { display: flex; flex-direction: column; justify-content: end; padding: 10px 6px 12px 9px; border: 0; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; overflow: hidden }
+    s: `.${id} { display: grid; grid-template-columns: 1.5fr 1.1fr 1.1fr 1fr 1fr; width: 100%; height: 100% }
+.${id} button { display: flex; flex-direction: column; justify-content: end; padding: 10px 0 12px 7px; border: 0; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; overflow: hidden }
 .${id} b { font-size: 11px; font-weight: 500 }`,
     code: { html: '', css: `:root {\n  --bg: ${c[0]};      /* 底色 */\n  --text: ${c[1]};    /* 文字 */\n  --main: ${c[2]};    /* 主色：按鈕、連結 */\n  --soft: ${c[3]};    /* 輔助：卡片、分隔 */\n  --accent: ${c[4]};  /* 點綴：只用一點點 */\n}` }
   })));
