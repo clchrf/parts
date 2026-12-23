@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>網頁零件行</title>
+<meta name="claude:search" content="A Traditional Chinese library of user experience patterns, web animations, page transitions, image and text layouts, backgrounds, shapes, colour palettes and easing curves. Each experience pattern starts from what a frustrated visitor would say and can be tried with and without the fix. Every entry plays live in a card; search it, change speed and colour, then copy a prompt for an AI coding tool or the HTML, CSS and JavaScript. Soft grey or black ground, rounded cards, pill buttons and a green frog that acts out each move. Also called a motion gallery or UI effects cheat sheet.">
+<meta name="description" content="網頁會用到的使用體驗、動畫、轉場、圖文版面和素材，看得到效果，也能直接複製。">
+<link rel="canonical" href="https://clchrf.com/parts/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="網頁零件行">
+<meta property="og:description" content="體驗、動畫、轉場、圖文和素材，做網頁的零件都在這裡。">
+<meta property="og:url" content="https://clchrf.com/parts/">
+<meta property="og:image" content="https://clchrf.com/parts/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/frog.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top"><img src="img/frog.svg" alt=""><span>網頁零件行</span></a>
+    <nav class="nav-links" id="mainNav" aria-label="主選單">
+      <a href="#ux">體驗</a>
+      <a href="#motion">動畫</a>
+      <a href="#transition">轉場</a>
+      <a href="#layout">圖文</a>
+      <a href="#assets">素材</a>
+    </nav>
+    <div class="nav-tools">
+      <button type="button" class="lang-btn" id="pauseBtn" aria-pressed="false">暫停動態</button>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+      <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav" aria-label="選單"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m1" d="M4 7h16"/><path class="m2" d="M4 12h16"/><path class="m3" d="M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <section class="hero">
+    <div>
+      <h1 class="hero-title rise d1">網頁零件行</h1>
+      <p class="lead rise d2">體驗、動畫、轉場、圖文和素材，做網頁的零件都在這裡。叫不出名字，說感覺也找得到。</p>
+      <div class="btns rise d3">
+        <a class="pill dark" href="#find">開始逛</a>
+        <button type="button" class="pill gray" id="luckyBtn">隨便挑一個</button>
+      </div>
+    </div>
+    <div class="frog-stage rise d2">
+      <p class="frog-say" id="frogSay" role="status"></p>
+      <div class="frog-host" id="frogHost"></div>
+      <div class="frog-moves" id="frogMoves" role="group" aria-label="讓青蛙示範動作"></div>
+    </div>
+  </section>
+
+  <section class="find" id="find">
+    <label class="find-box" for="q">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5"/></svg>
+      <input type="search" id="q" placeholder="想找什麼？例如：按了沒反應、換頁" aria-label="搜尋素材" autocomplete="off">
+    </label>
+    <div class="chips" id="hints"></div>
+  </section>
+
+  <section class="sec" id="results" hidden>
+    <div class="sec-head"><h2 id="resTitle"></h2><p id="resSub" role="status"></p></div>
+    <div class="tool-grid" id="resGrid"></div>
+  </section>
+
+  <div id="groups"></div>
+
+  <section class="card tips" id="tips">
+    <h2>用動畫之前，先記三件事</h2>
+    <div class="tips-grid">
+      <div><h3>越常看到，越要短</h3><p>按鈕和選單的反應大約 0.2 秒，進場約 0.5 到 0.8 秒。每天會按很多次的東西，動畫愈少愈好。</p></div>
+      <div><h3>一個畫面只有一個主角</h3><p>同時很多東西在動，就不知道該看哪裡。先選最重要的那一個，其他安靜出現就好。</p></div>
+      <div><h3>有人看到動畫會暈</h3><p>這裡複製的程式碼都會尊重「減少動態效果」的設定。會一直動超過五秒的東西，要能讓人暫停。</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>卡片裡的文字、數字和插圖都是示意</span>
+</footer>
+
+<div class="tray" id="tray" hidden>
+  <button type="button" id="trayList"><span id="trayN"></span></button>
+  <button type="button" class="main" id="trayCopy">一次複製給 AI</button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="dlg" aria-labelledby="dName">
+  <div class="pd">
+    <button type="button" class="pd-close" data-close aria-label="關閉">×</button>
+    <div class="label" id="dTerm"></div>
+    <h2 id="dName"></h2>
+    <p class="say" id="dSay"></p>
+    <p class="pd-pitch" id="dDesc"></p>
+    <div class="stage big" id="dStage"></div>
+    <div class="ctl" id="dCtl">
+      <div id="dVs"></div>
+      <button type="button" class="chip" id="dReplay">再播一次</button>
+      <label id="dSpeedBox" for="dSpeed">速度 <input type="range" id="dSpeed" min="0.4" max="2.5" step="0.1" value="1"><output id="dSpeedV">1×</output></label>
+      <div class="dots" id="dColorBox" role="group" aria-label="主色"></div>
+    </div>
+    <p class="support" id="dSupport"></p>
+    <div class="do" id="dDoBox"><h3>怎麼做</h3><ul id="dDo"></ul></div>
+    <div class="code-head">
+      <div class="seg" id="dTabs" role="group" aria-label="要複製哪一種"></div>
+      <button type="button" class="pill dark" id="dCopy">複製</button>
+    </div>
+    <pre class="code" id="dCode" tabindex="0"></pre>
+    <div class="pd-nav"><button type="button" class="chip" id="dPrev">‹ 上一個</button><button type="button" class="chip" id="dPick" aria-pressed="false"></button><button type="button" class="chip" id="dNext">下一個 ›</button></div>
+  </div>
+</dialog>
+
+<dialog id="listDlg" aria-labelledby="listT">
+  <div class="pd">
+    <button type="button" class="pd-close" data-close aria-label="關閉">×</button>
+    <h2 id="listT">我挑的素材</h2>
+    <ul class="picks" id="pickList"></ul>
+    <div class="btns"><button type="button" class="pill dark" id="listCopy">一次複製給 AI</button><button type="button" class="pill gray" id="listClear">全部清掉</button></div>
+  </div>
+</dialog>
+
+<script src="items-ux.js"></script>
+<script src="items-motion.js"></script>
+<script src="items-transition.js"></script>
+<script src="items-layout.js"></script>
+<script src="items-assets.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
