@@ -48,7 +48,7 @@ const cssOf = it => it.code ? it.code.css : it.tile ? it.s : partOf(it).css;
 
 /* ---------- 從零件開始排 ---------- */
 const BLANK = { theme: '', ease: '', about: '', blocks: [] };
-const B = (id, o) => ({ id, t: '', move: '', bg: '', by: 0, ...o });
+const B = (id, o) => ({ id, t: '', move: '', bg: '', by: 0, w: {}, ...o });
 const STARTS = [
   ['店家介紹', 'pal-pottery', [B('sc-shrink'), B('bl-hero', { move: 'fade-up' }), B('bl-cards', { t: '我們有什麼', move: 'fade-up' }), B('bl-quote', { bg: 'bg-paper' }), B('op-accordion', { t: '常見問題' }), B('bl-cta', { move: 'zoom-in' })]],
   ['作品集', '', [B('ty-hero', { bg: 'bg-mesh', move: 'blur-in' }), B('bl-masonry', { t: '最近的作品', move: 'fade-up' }), B('bl-stats'), B('bl-quote'), B('btn-arrow', { t: '想一起做點什麼嗎？' })]],
@@ -70,10 +70,27 @@ function place(list, id, ref, where) {
   return inOrder(flat(lines));
 }
 /* 舊的或存壞的資料，能用的留著，其他的略過 */
+const words = w => Object.fromEntries(Object.entries(w && typeof w === 'object' ? w : {}).filter(([k, v]) => /^\d+$/.test(k) && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.slice(0, 2000)]));
 const str = x => typeof x === 'string' ? x : '', known = (id, k) => BY.has(id) && kindOf(BY.get(id)) === k ? id : '';
 const fixNew = s => ({ theme: known(s?.theme, 'color'), ease: known(s?.ease, 'ease'), about: str(s?.about),
-  blocks: inOrder((Array.isArray(s?.blocks) ? s.blocks : []).filter((b, i, a) => b && ['block', 'rule'].includes(BY.has(b.id) && kindOf(BY.get(b.id))) && a.findIndex(x => x && x.id === b.id) === i).map(b => B(b.id, { t: str(b.t), move: known(b.move, 'move'), bg: known(b.bg, 'bg'), by: b.by ? 1 : 0 }))) });
+  blocks: inOrder((Array.isArray(s?.blocks) ? s.blocks : []).filter((b, i, a) => b && ['block', 'rule'].includes(BY.has(b.id) && kindOf(BY.get(b.id))) && a.findIndex(x => x && x.id === b.id) === i).map(b => B(b.id, { t: str(b.t), move: known(b.move, 'move'), bg: known(b.bg, 'bg'), by: b.by ? 1 : 0, w: words(b.w) }))) });
 let now = fixNew(load('mk-new', BLANK)), open = -1, goTo = null;
+
+/* 零件裡可以直接改的字：整段都是字的地方，換行算在裡面 */
+const holder = h => { const t = document.implementation.createHTMLDocument('').createElement('template'); t.innerHTML = h; return t; };
+const textsIn = t => [...t.content.querySelectorAll('*')].filter(e => !e.closest('svg,script,style,select,textarea,canvas,option') && e.textContent.trim() && [...e.children].every(x => x.localName === 'br'));
+const wordOf = e => [...e.childNodes].map(n => n.nodeType === 1 ? '\n' : n.nodeType === 3 ? n.data.replace(/\s+/g, ' ') : '').join('').split('\n').map(x => x.trim()).join('\n').trim();
+const wordsOf = (b, it = BY.get(b.id)) => textsIn(holder(partOf(it).html)).map((e, i) => b.w[i] ?? wordOf(e));
+function withWords(h, b, live) {
+  if (!live && !Object.keys(b.w).length) return h;
+  const t = holder(h);
+  textsIn(t).forEach((e, i) => {
+    const w = b.w[i];
+    if (w != null) { const was = wordOf(e); if (e.dataset.text === was) e.dataset.text = w; e.replaceChildren(...w.split('\n').flatMap((x, n) => n ? [e.ownerDocument.createElement('br'), x] : [x])); }
+    if (live) e.setAttribute('data-w', i);
+  });
+  return t.innerHTML;
+}
 
 function pageOf(s, live) {
   const used = s.blocks.map(b => BY.get(b.id)), rules = used.filter(it => kindOf(it) === 'rule'), blocks = s.blocks.filter(b => kindOf(BY.get(b.id)) === 'block');
@@ -84,9 +101,9 @@ function pageOf(s, live) {
   const big = parts.filter(it => /<h1/.test(partOf(it).html)).slice(1), h2 = (it, t) => big.includes(it) ? t.replace(/\bh1\b/g, 'h2') : t;
   const pairs = linesOf(blocks).some(l => l.length > 1);
   const body = blocks.map((b, i) => {
-    const it = BY.get(b.id), c = { html: h2(it, partOf(it).html) }, note = `<!-- ${i + 1}. ${it.n} -->\n`;
+    const it = BY.get(b.id), c = { html: h2(it, TOP.includes(b.id) ? partOf(it).html : withWords(partOf(it).html, b, live)) }, note = `<!-- ${i + 1}. ${it.n} -->\n`;
     /* 這兩個要直接放在頁面最外層，才會一直黏在上面 */
-    if (TOP.includes(b.id)) return note + c.html.split('\n<article')[0].replace('>', mark(b) + '>');
+    if (TOP.includes(b.id)) return note + withWords(c.html.split('\n<article')[0], b, live).replace('>', mark(b) + '>');
     const cls = ['block', WIDE.includes(b.id) && 'wide', b.bg && `b${i + 1}`].filter(Boolean).join(' ');
     const mv = b.move && !STILL.includes(b.id) && BY.get(b.move), bg = b.bg && BY.get(b.bg);
     if (mv) movesUsed.add(mv);
@@ -147,7 +164,7 @@ const orderLine = (b, i) => {
   return `${i + 1}. ${nameOf(it)}${more.length ? '：' + more.join('、') : ''}`;
 };
 function promptNew(s) {
-  const list = s.blocks.map(b => BY.get(b.id)), ux = list.filter(it => it.say), tips = [...new Set(list.map(it => it.b).filter(Boolean))];
+  const list = s.blocks.map(b => BY.get(b.id)), ux = list.filter(it => it.say), tips = [...new Set(list.map(it => it.b).filter(Boolean))], own = s.blocks.flatMap(b => Object.values(b.w).map(t => t.replace(/\n/g, ' / ')));
   return `下面是我排好的網頁，請照著它做成我真正可以用的網頁。版面、順序、配色和會動的地方都要跟它一樣，不要自己重新設計。
 
 ${s.about.trim() ? `關於我：${s.about.trim()}` : '關於我：【在這裡寫你是誰、做什麼、想讓人看完之後做什麼】'}
@@ -156,12 +173,15 @@ ${s.about.trim() ? `關於我：${s.about.trim()}` : '關於我：【在這裡�
 ${s.blocks.map(orderLine).join('\n')}
 
 請這樣做：
-- 裡面的文字、數字、照片都是示範，請換成我的內容。
+- ${own.length ? '下面列出來的字是我自己寫的，請照著用。其他的文字、數字、照片都是示範，請換成我的內容。' : '裡面的文字、數字、照片都是示範，請換成我的內容。'}
 - 你不知道的資料先用「待補」標出來，最後列給我，不要自己編。
 - 照片換成我的，並補上圖片說明（alt）。我還沒給照片的地方先留著示範圖，不要寫不存在的檔名。
 - 整頁只有一個最大的標題（h1）。
 - 電腦和手機都要好讀，請保留「減少動態效果」的設定。
-${ux.length ? `
+${own.length ? `
+我自己寫的字：
+${own.map(t => '- ' + t).join('\n')}
+` : ''}${ux.length ? `
 這幾個地方特別注重好不好用，請確實做到：
 ${ux.map(it => `${it.n}：\n${it.do.map(d => '- ' + d).join('\n')}`).join('\n')}
 ` : ''}${tips.length ? `
@@ -320,16 +340,17 @@ ${attach ? `這是我現在的網頁，請給我改好之後的完整 HTML：\n$
 }
 
 /* ---------- 預覽 ---------- */
-const frame = $('frame'); let keepY = 0, size = 'wide', drawT, putT;
-const BRIDGE = (y, to) => `<script>(() => {
+let keepY = 0, size = 'wide', drawT, putT;
+/* quiet：重畫時不要整頁的出場動作又跑一次，只讓剛改的那一塊動 */
+const BRIDGE = (y, quiet) => `${quiet == null ? '' : `<style>[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-in{animation:none!important}[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-wait{visibility:visible!important}</style>`}<script>(() => {
   /* 只捲預覽，不要連外面的頁面一起捲 */
-  const to = e => scrollTo({ top: e.getBoundingClientRect().top + scrollY, behavior: 'instant' }), say = m => parent.postMessage(m, '*'), show = n => { const e = document.querySelector('[data-b="' + n + '"]'); if (e) to(e); };
+  const to = e => scrollTo({ top: e.getBoundingClientRect().top + scrollY, behavior: 'smooth' }), say = m => parent.postMessage(m, '*');
   addEventListener('submit', e => e.preventDefault());
   addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; e.preventDefault(); const h = a.getAttribute('href'); if (h.length > 1 && h[0] === '#') { const t = document.getElementById(h.slice(1)); if (t) to(t); } });
   addEventListener('scroll', () => say({ y: scrollY }), { passive: true });
-  addEventListener('message', e => { if (e.source === parent && e.data && 'to' in e.data) show(e.data.to); });
-  const back = () => ${to == null ? `scrollTo(0, ${y})` : `show(${to})`};
-  back(); addEventListener('load', back, { once: true });
+  scrollTo(0, ${y});
+  let told; const ready = () => { if (!told) { told = 1; say({ ready: 1 }); } };
+  requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(ready, 150);
 })()<\/script>`;
 const PICKER = `<style>[data-mk]{cursor:pointer!important}.mk-over{outline:3px solid #0a84ff!important;outline-offset:2px!important}.mk-on{outline:4px solid #ff6b00!important;outline-offset:2px!important}</style><script>(() => {
   const near = t => t.closest && t.closest('[data-mk]:not(body)'); let over;
@@ -340,132 +361,97 @@ const PICKER = `<style>[data-mk]{cursor:pointer!important}.mk-over{outline:3px s
   addEventListener('message', e => { if (e.source === parent && e.data && 'mark' in e.data) mark(e.data.mark, e.data.move); });
   mark(AT);
 })()<\/script>`;
-/* 在預覽裡直接拖：整頁先縮小，抓起來的那一塊跟著手走，藍線是放下的位置 */
-const MOVER = list => `<style>
-.mk-tag,.mk-line{position:fixed;left:0;top:0;z-index:2147483647;visibility:hidden}
-.mk-tag{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 20px 0 14px;border-radius:99px;background:#1d1d1f;color:#fff;font:600 16px/1.2 sans-serif;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 10px 30px -8px #0009;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.mk-tag svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
-.mk-line{border-radius:9px;background:#0a84ff;pointer-events:none}
-@media (min-width:1000px){.mk-tag{min-height:54px;font-size:22px}.mk-tag svg{width:28px;height:28px}}
-.mk-moving,.mk-moving *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
-.mk-moving body{transform:scale(var(--mk-k));transition:transform .22s cubic-bezier(.2,.7,.2,1)}
-.mk-moving [data-b]:not(.mk-lift){transition:translate .22s cubic-bezier(.2,.7,.2,1)}
-.mk-moving .play-wait{visibility:visible!important}
-.mk-lift{position:relative;z-index:99;border-radius:28px;background:var(--bg);box-shadow:0 0 0 4px #0a84ff,0 60px 120px -30px #0008;opacity:.86;pointer-events:none}
-@media (prefers-reduced-motion:reduce){.mk-moving body,.mk-moving [data-b]{transition:none!important}}
-</style><script>(() => {
-  const P = ${JSON.stringify(list).replace(/</g, '\\u003c')}, K = innerWidth < 700 ? .4 : .5, root = document.documentElement, of = e => P[e.dataset.b], all = [...document.querySelectorAll('[data-b]')].filter(e => of(e).m);
-  const tag = document.createElement('div'), name = document.createElement('span'), line = document.createElement('div'); let cur, d;
-  tag.className = 'mk-tag'; line.className = 'mk-line'; tag.setAttribute('aria-hidden', 'true');
-  tag.innerHTML = '<svg viewBox="0 0 24 24"><path d="${ICON.grip}"/></svg>'; tag.append(name); root.append(line, tag);
-  const go = y => scrollTo({ top: y, behavior: 'instant' });
-  const put = () => {
-    if (d && d.on) return;
-    const r = cur && cur.getBoundingClientRect(); tag.style.visibility = r && r.bottom > 40 && r.top < innerHeight - 40 ? 'visible' : 'hidden';
-    if (r) tag.style.transform = 'translate(' + (r.left + r.width / 2) + 'px,' + Math.max(8, Math.min(r.top + 8, r.bottom - 60)) + 'px) translateX(-50%)';
-  };
-  const aim = e => { if (d || e === cur) return; cur = e; if (e) name.textContent = of(e).n; put(); };
-  addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-b]'); if (b && all.includes(b)) aim(b); });
-  root.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') aim(null); });
-  addEventListener('scroll', put, { passive: true }); addEventListener('resize', () => cur ? put() : first());
-  const first = () => { if (innerHeight > 80) aim(all.find(e => e.getBoundingClientRect().bottom > 80)); }; addEventListener('load', first);
-  const alone = e => !e.parentElement.matches('.pair') || [...e.parentElement.children].every(x => x === e || x === d.e);
-  const rest = () => [...document.querySelectorAll('[data-b]')].filter(e => d.e.compareDocumentPosition(e) & 4);
-  const lift = () => {
-    const r = d.e.getBoundingClientRect(); d.on = 1; d.y0 = scrollY; d.o = scrollY + d.y; d.h = root.scrollHeight;
-    d.cx = r.left + r.width / 2; d.top = r.top + scrollY;
-    document.body.style.transformOrigin = '50% ' + d.o + 'px'; root.style.setProperty('--mk-k', K); root.classList.add('mk-moving');
-    /* 抓走之後，下面的往上補 */
-    if (!d.e.parentElement.matches('.pair')) { d.h -= r.height; rest().forEach(e => { e.style.translate = '0 ' + -r.height + 'px'; }); } d.e.classList.add('mk-lift'); tick();
-  };
-  const look = () => {
-    const mid = innerWidth / 2, X = mid + (d.cx - mid) * K, Y = d.o + (d.top - d.o) * K;
-    d.e.style.translate = (d.x - X) / K + 'px ' + (d.y + scrollY - Y - 14) / K + 'px';
-    tag.style.transform = 'translate(' + d.x + 'px,' + (d.y - 27) + 'px) translateX(-50%)';
-    let best, far = 1e9;
-    all.forEach(e => {
-      if (e === d.e) return;
-      const r = e.getBoundingClientRect(), dy = Math.max(r.top - d.y, d.y - r.bottom, 0), dx = Math.max(r.left - d.x, d.x - r.right, 0), n = dy * 1e4 + dx;
-      if (n < far) { far = n; best = { e, r, dy }; }
-    });
-    d.to = null; line.style.visibility = 'hidden';
-    if (!best) return;
-    const { e, r } = best, at = (d.x - r.left) / r.width, side = innerWidth >= 900 && !best.dy && of(d.e).p && of(e).p && alone(e) && (at < .27 ? 'left' : at > .73 ? 'right' : '');
-    const where = side || (d.y < r.top + r.height / 2 ? 'above' : 'below'), box = side || !e.parentElement.matches('.pair') ? r : e.parentElement.getBoundingClientRect(), T = 8;
-    d.to = { ref: +e.dataset.b, where };
-    const [x, y, w, h] = side ? [side === 'left' ? r.left : r.right - T, r.top, T, r.height] : [box.left, (where === 'above' ? box.top : box.bottom) - T / 2, box.width, T];
-    line.style.cssText = 'visibility:visible;width:' + w + 'px;height:' + h + 'px;transform:translate(' + x + 'px,' + y + 'px)';
-  };
-  const tick = () => {
-    if (!d || !d.on) return;
-    const edge = Math.min(110, innerHeight / 5), v = d.y < edge ? d.y - edge : d.y > innerHeight - edge ? d.y - innerHeight + edge : 0;
-    if (v) { const lo = d.o * (1 - K) - edge * 1.5, hi = d.o + (d.h - d.o) * K - innerHeight + edge * 1.5; if (v < 0 ? scrollY > lo : scrollY < hi) go(scrollY + Math.max(-22, Math.min(22, v / 4))); }
-    look(); requestAnimationFrame(tick);
-  };
-  const stop = send => {
-    const o = d; d = null;
-    if (!o) return;
-    if (!o.on) { if (send) parent.postMessage({ open: +o.e.dataset.b }, '*'); return; }
-    root.classList.remove('mk-moving'); o.e.classList.remove('mk-lift'); document.querySelectorAll('[data-b]').forEach(e => { e.style.translate = ''; }); line.style.visibility = 'hidden'; document.body.style.transformOrigin = ''; go(o.y0); put();
-    if (send && o.to) parent.postMessage({ move: +o.e.dataset.b, ref: o.to.ref, where: o.to.where }, '*');
-  };
-  tag.addEventListener('pointerdown', e => { if (e.button || !cur || d) return; e.preventDefault(); focus(); tag.setPointerCapture(e.pointerId); d = { e: cur, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; });
-  tag.addEventListener('pointermove', e => { if (!d) return; d.x = e.clientX; d.y = e.clientY; if (!d.on && Math.hypot(d.x - d.sx, d.y - d.sy) > 5) lift(); });
-  tag.addEventListener('pointerup', () => { if (d && d.on) look(); stop(1); });
-  tag.addEventListener('pointercancel', () => stop()); addEventListener('blur', () => stop());
-  addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
-})()<\/script>`;
+const SAY = { up: '往上移', down: '往下移', set: '設定', cut: '拿掉', add: '在這裡加一個零件' };
+const ARRANGE = o => `<style>${ARRANGE_CSS}</style><script>(${onPage})(${JSON.stringify(now.blocks.map(b => { const it = BY.get(b.id); return { n: it.n, m: !pinned(b.id), p: canPair(b.id), u: !!stepOf(b.id, 'up'), d: !!stepOf(b.id, 'down'), x: takes(b), w: wordsOf(b) }; })).replace(/</g, '\\u003c')}, ${JSON.stringify(o)})<\/script>`;
 const tail = (doc, more) => { const i = Math.max(-1, ...[...doc.matchAll(/<\/body>/gi)].map(m => m.index)); return i < 0 ? doc + more : doc.slice(0, i) + more + doc.slice(i); };
-function draw(to) {
-  clearTimeout(drawT);
-  const pick = mode === 'mine' && picking; let doc = '';
-  if (mode === 'new') doc = now.blocks.length ? tail(pageOf(now, true), BRIDGE(keepY, to) + MOVER(now.blocks.map(b => ({ n: BY.get(b.id).n, m: !pinned(b.id), p: canPair(b.id) })))) : '';
-  else if (mine.src) {
-    const d = applyMine(pick);
-    if (pick) {
-      d.querySelectorAll('script,meta[http-equiv],base').forEach(e => e.remove());
-      d.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name); }));
+/* 新的畫面先在底下準備好再換上去，才不會每改一次就閃一下 */
+const small = matchMedia('(max-width: 900px)'), box = $('frameBox');
+const newFrame = () => { const f = el('iframe'); f.title = '網頁預覽'; f.setAttribute('sandbox', 'allow-scripts allow-forms'); return f; };
+let frame = box.insertBefore(newFrame(), box.firstChild), coming = null, busy = false, ready = false, want = {}, scaleNow = 1; frame.id = 'frame';
+const tell = m => frame.contentWindow?.postMessage(m, '*');
+function swap() {
+  if (!coming || !ready || busy) return;
+  const old = frame, focus = document.activeElement === old; frame = coming; coming = null; old.removeAttribute('id'); frame.id = 'frame'; frame.classList.remove('under');
+  if (focus) frame.focus({ preventScroll: true }); setTimeout(() => old.remove(), 30);
+}
+/* to：畫好之後停在第幾塊；at：那一塊留在畫面的哪個高度；from：從拖著的樣子接回來；play：'all' 或第幾塊要重播 */
+function draw(o = {}) {
+  clearTimeout(drawT); want = { ...want, ...o };
+  clearTimeout(putT); putT = setTimeout(() => {
+    const o = want; want = {};
+    /* 手機上沒打開畫面時先不畫，打開再畫 */
+    if (!box.clientWidth) { want = { ...o, from: null }; return; }
+    const pick = mode === 'mine' && picking, quiet = o.play === 'all' ? null : o.play ?? -1; let doc = '';
+    if (mode === 'new') doc = now.blocks.length ? tail(pageOf(now, true), BRIDGE(keepY, picking ? quiet : null) + (picking ? ARRANGE({ sel: open, to: o.to ?? -1, at: o.at ?? null, from: o.from || null, u: 1 / scaleNow, say: SAY }) : '')) : '';
+    else if (mine.src) {
+      const d = applyMine(pick);
+      if (pick) {
+        d.querySelectorAll('script,meta[http-equiv],base').forEach(e => e.remove());
+        d.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name); }));
+      }
+      doc = tail(htmlOf(d), BRIDGE(keepY, null) + (pick ? PICKER.replace('AT', at) : ''));
     }
-    doc = tail(htmlOf(d), BRIDGE(keepY, null) + (pick ? PICKER.replace('AT', at) : ''));
-  }
-  /* 同一瞬間改很多次時，只畫最後一次 */
-  const page = doc || `<!DOCTYPE html><html lang="${html.lang}"><body style="display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;color:#6e6e73;font:18px/1.6 sans-serif;text-align:center">${mode === 'new' ? '挑一種開頭，這裡就會出現整頁的樣子。' : '貼上網頁之後，會顯示在這裡。'}</body></html>`;
-  clearTimeout(putT); putT = setTimeout(() => { frame.srcdoc = page; });
+    const page = doc || `<!DOCTYPE html><html lang="${html.lang}"><body style="display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;color:#6e6e73;font:${Math.round(18 / scaleNow)}px/1.6 sans-serif;text-align:center">${mode === 'new' ? '還是空的。到「加零件」挑一個，或先挑一種開頭。' : '貼上網頁之後，會顯示在這裡。'}</body></html>`;
+    coming?.remove(); ready = false; const f = coming = newFrame(); f.className = 'under'; f.srcdoc = page; box.insertBefore(f, frame); fit();
+    f.addEventListener('load', () => setTimeout(() => { if (f === coming) { ready = true; swap(); } }, 80));
+  });
   fit(); drawOut();
 }
-const later = () => { clearTimeout(drawT); drawT = setTimeout(draw, 350); };
+const later = () => { clearTimeout(drawT); drawT = setTimeout(draw, 300); };
 function fit() {
-  const box = $('frameBox'), w = box.clientWidth, h = box.clientHeight;
+  const w = box.clientWidth, h = box.clientHeight;
   if (!w) return;
-  const small = matchMedia('(max-width: 900px)').matches, want = small ? w : size === 'phone' ? 390 : Math.max(1180, w), k = Math.min(1, w / want);
-  frame.style.width = want + 'px'; frame.style.height = h / k + 'px'; frame.style.transform = `scale(${k})`; frame.style.left = Math.max(0, (w - want * k) / 2) + 'px';
+  const full = small.matches ? w : size === 'phone' ? 390 : Math.max(1180, w), k = Math.min(1, w / full);
+  for (const f of [frame, coming]) if (f) { f.style.width = full + 'px'; f.style.height = h / k + 'px'; f.style.transform = `scale(${k})`; f.style.left = Math.max(0, (w - full * k) / 2) + 'px'; }
+  box.classList.toggle('phone', full < w); if (k !== scaleNow) { scaleNow = k; tell({ u: 1 / k }); }
 }
-new ResizeObserver(fit).observe($('frameBox'));
+let shownW = 0; new ResizeObserver(() => { const w = box.clientWidth; fit(); if (w && !shownW) draw(); shownW = w; }).observe(box);
 addEventListener('message', e => {
-  if (e.source !== frame.contentWindow || !e.data) return;
-  if (typeof e.data.y === 'number') keepY = e.data.y;
-  if (Number.isInteger(e.data.pick) && mode === 'mine') aim(e.data.pick);
+  const m = e.data; if (!m || typeof m !== 'object') return;
+  if (coming && e.source === coming.contentWindow) { if (m.ready) { ready = true; swap(); } return; }
+  if (e.source !== frame.contentWindow) return;
+  if (typeof m.y === 'number') keepY = m.y;
+  if (Number.isInteger(m.pick) && mode === 'mine') aim(m.pick);
+  if ('busy' in m) { busy = !!m.busy; if (busy) { tipDone(); $('toast').classList.remove('on'); } else swap(); }
+  if (m.past === 'undo' || m.past === 'redo') travel(m.past);
   if (mode !== 'new') return;
-  const [b, ref] = [now.blocks[e.data.move], now.blocks[e.data.ref]];
-  if (b && ref) moveTo(b.id, ref.id, e.data.where);
-  if (now.blocks[e.data.open]) { open = e.data.open; drawNew(); if (matchMedia('(max-width: 900px)').matches) setView('edit'); $('rows').children[open].scrollIntoView({ block: 'center' }); }
+  const at = i => Number.isInteger(i) ? now.blocks[i] : undefined, ref = at(m.ref);
+  if ('move' in m) { const b = at(m.move); busy = false; if (!b || !ref || !moveTo(b.id, ref.id, m.where, { from: m.from })) tell({ back: 1 }); }
+  if (at(m.step)) { const to = stepOf(at(m.step).id, m.way); if (to) moveTo(at(m.step).id, ...to, { at: m.at }); }
+  if (at(m.cut)) cutOut(m.cut);
+  if (Number.isInteger(m.open)) { open = m.open; drawNew(); if (open >= 0) { tipDone(); if (!small.matches) setView('order'); showRow(); } }
+  if (at(m.set)) { open = m.set; setView('order'); drawNew(); showRow(); }
+  if (at(m.addAt)) { spotAt = { id: at(m.addAt).id, where: m.where === 'above' ? 'above' : 'below' }; setView('add'); drawSpot(); $('side').scrollTop = 0; if (matchMedia('(pointer: fine)').matches) $('partQ').focus({ preventScroll: true }); }
+  if (typeof m.text === 'string' && at(m.b)) { const b = at(m.b); busy = false; change(() => { if (m.w === 't') b.t = m.text.slice(0, 60); else if (Number.isInteger(m.w)) b.w = words({ ...b.w, [m.w]: m.text }); }); }
+  if (m.drop && carry?.done) { const c = carry; carry = null; busy = false; if (BY.has(c.id)) usePart(c.id, ref && { id: ref.id, where: m.where }, m.from); }
+  if (m.stop) endCarry();
 });
+const showRow = () => { const li = $('rows').children[open]; if (li) li.scrollIntoView({ block: 'nearest' }); };
 function drawOut() {
   const n = mode === 'new' ? now.blocks.length : mine.list.length;
   $('out').hidden = !n;
 }
 
 /* ---------- 復原 ---------- */
-const past = { new: [], mine: [] };
+const past = { new: [], mine: [] }, ahead = { new: [], mine: [] }, stateNow = () => JSON.stringify(mode === 'new' ? now : mine);
 const keep = () => { if (mode === 'new') save('mk-new', now); else try { sessionStorage.setItem('mk-mine', JSON.stringify(mine)); } catch { /* 網頁太大就不記了 */ } };
-function change(f, to) {
-  const p = past[mode]; p.push(JSON.stringify(mode === 'new' ? now : mine)); if (p.length > 40) p.shift();
-  f(); if (mode === 'new') now.blocks = inOrder(now.blocks); keep(); drawSide(); draw(typeof to === 'function' ? to() : to);
+const remember = () => { const p = past[mode]; p.push(stateNow()); if (p.length > 60) p.shift(); ahead[mode] = []; };
+function change(f, o) {
+  remember(); f(); if (mode === 'new') now.blocks = inOrder(now.blocks); keep(); drawSide(); draw(typeof o === 'function' ? o() : o);
 }
-document.querySelectorAll('.undo').forEach(b => b.addEventListener('click', () => {
-  const s = JSON.parse(past[mode].pop()), spare = mode === 'new' ? $('addBtn') : $('places'); if (mode === 'new') { now = { ...s, about: now.about }; open = -1; } else { mine = s; at = -1; }
-  keep(); drawSide(); draw(); if (b.disabled) spare.focus({ preventScroll: true }); toast('回到上一步了');
-}));
+function travel(way) {
+  const [a, b] = way === 'undo' ? [past, ahead] : [ahead, past], s = a[mode].pop();
+  if (!s) return;
+  b[mode].push(stateNow()); const was = now.blocks[open]?.id;
+  if (mode === 'new') { now = { ...JSON.parse(s), about: now.about }; open = was ? whereIs(was) : -1; } else { mine = JSON.parse(s); at = -1; }
+  keep(); drawSide(); draw(); $('say').textContent = way === 'undo' ? '回到上一步了' : '重做了';
+}
+$('undoBtn').addEventListener('click', () => travel('undo')); $('redoBtn').addEventListener('click', () => travel('redo'));
+const undoIt = ['復原', () => travel('undo')];
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase(); if (k === 'z' || k === 'y') { e.preventDefault(); travel(k === 'y' || e.shiftKey ? 'redo' : 'undo'); }
+});
 
 /* 重畫清單之後，鍵盤的位置留在原來的地方，不會跳回最上面 */
 function fill(box, kids, spare) {
@@ -481,11 +467,11 @@ const option = (v, t, on, off) => { const o = el('option', '', t); o.value = v; 
 const field = (text, input) => { const l = el('label'); l.append(el('span', '', text), input); return l; };
 const pickOf = (list, val, none, set, taken = () => false) => { const s = el('select'); s.append(option('', none, !val), ...list.map(x => option(x.id, x.n, x.id === val, taken(x)))); s.addEventListener('change', () => set(s.value)); return s; };
 const whereIs = id => now.blocks.findIndex(b => b.id === id), orderKey = list => list.map(b => b.id + b.by).join();
-function moveTo(id, ref, where) {
+function moveTo(id, ref, where, o) {
   const next = place(now.blocks, id, ref, where);
   if (orderKey(next) === orderKey(now.blocks)) return false;
   const was = now.blocks[open]?.id;
-  change(() => { now.blocks = next; open = was ? whereIs(was) : -1; }, () => whereIs(id));
+  change(() => { now.blocks = next; open = was ? whereIs(was) : -1; }, () => ({ to: whereIs(id), ...o }));
   const i = whereIs(id), mate = now.blocks[i].by ? now.blocks[i - 1] : now.blocks[i + 1]?.by && now.blocks[i + 1];
   $('say').textContent = mate ? `「${BY.get(id).n}」和「${BY.get(mate.id).n}」左右並排` : `「${BY.get(id).n}」移到第 ${i + 1} 個`;
   return true;
@@ -504,19 +490,24 @@ function step(id, way, cls = 'grip') {
   if (!to || !moveTo(id, ...to)) return;
   const li = $('rows').children[whereIs(id)], b = li.querySelector('.' + cls); (b && !b.disabled ? b : li.querySelector('.grip')).focus();
 }
+function cutOut(i) {
+  const b = now.blocks[i], n = BY.get(b.id).n, was = now.blocks[open]?.id;
+  change(() => { if (now.blocks[i + 1]?.by && !b.by) now.blocks[i + 1].by = 0; now.blocks.splice(i, 1); open = was && was !== b.id ? whereIs(was) : -1; });
+  toast(`拿掉「${n}」了`, undoIt);
+}
 function drawNew() {
   if (drag) endDrag();
-  $('rowsEmpty').hidden = !!now.blocks.length; $('rowsHint').hidden = now.blocks.length < 2;
+  $('rowsEmpty').hidden = !!now.blocks.length; $('rowsHint').hidden = !now.blocks.length; markParts();
   fill($('rows'), now.blocks.map((b, i) => {
     const it = BY.get(b.id), li = el('li'), top = el('div', 'r-top'), name = el('button', 'r-name', it.n), plain = kindOf(it) === 'block' && !TOP.includes(b.id);
     const about = [b.t, b.move && BY.get(b.move).n, b.bg && BY.get(b.bg).n].filter(Boolean).join('・') || CAT[it.c];
     name.type = 'button'; name.append(el('small', '', about)); name.setAttribute('aria-expanded', open === i);
-    name.addEventListener('click', () => { open = open === i ? -1 : i; drawNew(); frame.contentWindow.postMessage({ to: i }, '*'); $('rows').children[i].querySelector('.r-name').focus(); });
+    name.addEventListener('click', () => { open = open === i ? -1 : i; drawNew(); tell({ sel: open, go: 1 }); $('rows').children[i].querySelector('.r-name').focus(); });
     li.dataset.id = b.id; li.classList.toggle('half', !!(b.by || now.blocks[i + 1]?.by));
     const grip = pinned(b.id) ? el('span', 'r-pin') : iconBtn('grip', `移動：${it.n}`, () => name.click());
     if (pinned(b.id)) li.classList.add('pinned');
     else { grip.classList.add('grip'); grip.title = '拖著移動，也可以用方向鍵'; grip.addEventListener('keydown', e => { const way = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key]; if (way) { e.preventDefault(); step(b.id, way); } }); }
-    top.append(grip, name, iconBtn('cut', `拿掉：${it.n}`, () => { open = -1; change(() => { if (now.blocks[i + 1]?.by && !b.by) now.blocks[i + 1].by = 0; now.blocks.splice(i, 1); }); toast(`拿掉「${it.n}」了，可以按復原`); }));
+    top.append(grip, name, iconBtn('cut', `拿掉：${it.n}`, () => cutOut(i)));
     li.append(top);
     if (open === i) {
       const more = el('div', 'r-more');
@@ -527,12 +518,13 @@ function drawNew() {
       }
       if (plain) {
         const t = el('input'); t.type = 'text'; t.value = b.t; t.maxLength = 60; t.placeholder = '可以不寫';
-        t.addEventListener('focus', () => past.new.push(JSON.stringify(now)), { once: true });
-        t.addEventListener('input', () => { b.t = t.value; keep(); later(); drawUndo(); });
+        let first = true;
+        t.addEventListener('input', () => { if (first) { remember(); first = false; } b.t = t.value; keep(); later(); drawUndo(); });
         const wide = field('在這個零件上面加標題', t); wide.className = 'full';
-        more.append(wide, ...(STILL.includes(b.id) ? [] : [field('出場方式', pickOf(MOVES, b.move, '不動', v => change(() => { b.move = v; }, i)))]),
-          field('背景', pickOf(BGS, b.bg, '沒有', v => change(() => { b.bg = v; }, i), x => x.id !== b.bg && x.j && now.blocks.some(o => o.bg === x.id))));
-        more.append(el('p', 'mk-note full', '零件裡的字是示範。複製給 AI 之後，它會換成你的內容。'));
+        more.append(wide, ...(STILL.includes(b.id) ? [] : [field('出場方式', pickOf(MOVES, b.move, '不動', v => change(() => { b.move = v; }, { play: i })))]),
+          field('背景', pickOf(BGS, b.bg, '沒有', v => change(() => { b.bg = v; }), x => x.id !== b.bg && x.j && now.blocks.some(o => o.bg === x.id))));
+        if (Object.keys(b.w).length) { const x = el('button', 'chip full', '把字改回原本的'); x.type = 'button'; x.addEventListener('click', () => change(() => { b.w = {}; })); more.append(x); }
+        more.append(el('p', 'mk-note full', '在畫面上點這一塊的字，就能直接改。沒改到的字是示範，AI 會換成你的內容。'));
       } else more.append(el('p', 'mk-note', TOP.includes(b.id) ? '這個零件會固定在整頁的最上面。' : '這個零件管的是換頁的時候，預覽裡看不到。'));
       li.append(more);
     }
@@ -545,7 +537,8 @@ function drawNew() {
 /* ---------- 拖著移動 ----------
    滑鼠抓整張卡，手機抓左邊的點點，或按住卡片。其他卡片會讓出位置，放手就排好 */
 let drag = null;
-const rowsBox = $('rows'), calm = matchMedia('(prefers-reduced-motion: reduce)'), cards = () => [...rowsBox.children].filter(li => li.dataset.id);
+const noClick = () => { const no = c => { c.preventDefault(); c.stopPropagation(); }; addEventListener('click', no, { capture: true, once: true }); setTimeout(() => removeEventListener('click', no, true), 50); };
+const rowsBox = $('rows'), side = $('side'), offY = z => small.matches ? scrollY : side.scrollTop * z, calm = matchMedia('(prefers-reduced-motion: reduce)'), cards = () => [...rowsBox.children].filter(li => li.dataset.id);
 const slide = (li, was, z, ms = 200) => { const r = li.getBoundingClientRect(), x = was.left - r.left, y = was.top - r.top; if (!calm.matches && (x || y)) li.animate([{ transform: `translate(${x / z}px,${y / z}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.7,.2,1)' }); };
 function arrange(next, spare) {
   const z = drag.z, all = cards(), was = all.map(li => li.getBoundingClientRect());
@@ -562,12 +555,12 @@ function lift() {
   const spare = el('li', 'r-spare'); spare.style.height = li.getBoundingClientRect().height / z + 'px'; spare.hidden = true; rowsBox.append(spare);
   Object.assign(drag, { on: true, ghost, spare, z, n, key: '', next: now.blocks, ox: r.left - drag.sx, oy: r.top - drag.sy, prev: (lines[n - 1] || []).map(b => b.id) });
   const box = new Map(cards().map(c => [c.dataset.id, c.getBoundingClientRect()]));
-  drag.lines = lines.map(l => ({ ids: l.map(b => b.id), top: box.get(l[0].id).top + scrollY, bottom: Math.max(...l.map(b => box.get(b.id).bottom)) + scrollY }));
+  drag.lines = lines.map(l => ({ ids: l.map(b => b.id), top: box.get(l[0].id).top + offY(z), bottom: Math.max(...l.map(b => box.get(b.id).bottom)) + offY(z) }));
   navigator.vibrate?.(8); follow();
 }
 /* 位置用抓起來那一刻量的，卡片讓位時才不會跳來跳去 */
 function spotOf() {
-  const { lines, n, id } = drag, y = drag.y + scrollY, dx = drag.x - drag.sx, far = Math.abs(dx) > 48 * drag.z, side = dx < 0 ? 'left' : 'right';
+  const { lines, n, id } = drag, y = drag.y + offY(drag.z), dx = drag.x - drag.sx, far = Math.abs(dx) > 48 * drag.z, side = dx < 0 ? 'left' : 'right';
   let k = lines.findIndex(l => y < l.bottom + 5); if (k < 0) k = lines.length - 1;
   const l = lines[k], mate = l.ids.find(x => x !== id);
   if (k === n) return mate && far && (l.ids[0] === mate) === (side === 'left') ? [mate, side] : null;
@@ -576,12 +569,12 @@ function spotOf() {
 }
 function follow() {
   if (!drag?.on) return;
-  const top = 130, low = innerHeight - 100, v = drag.y < top ? drag.y - top : drag.y > low ? drag.y - low : 0;
-  if (v) scrollBy({ top: Math.max(-14, Math.min(14, v / 5)), behavior: 'instant' });
+  const s = side.getBoundingClientRect(), top = small.matches ? 160 : s.top + 60, low = small.matches ? innerHeight - 100 : s.bottom - 60, v = drag.y < top ? drag.y - top : drag.y > low ? drag.y - low : 0;
+  if (v) (small.matches ? window : side).scrollBy({ top: Math.max(-14, Math.min(14, v / 5)), behavior: 'instant' });
   drag.ghost.style.transform = `translate(${(drag.x + drag.ox) / drag.z}px,${(drag.y + drag.oy) / drag.z}px)`;
   const to = spotOf(), key = String(to);
   if (key !== drag.key) { drag.key = key; drag.to = to; drag.next = to ? place(now.blocks, drag.id, ...to) : now.blocks; arrange(drag.next, to && /left|right/.test(to[1]) && drag.lines[drag.n].ids.length === 1); }
-  requestAnimationFrame(follow);
+  rAF(follow);
 }
 /* drop 是真的放下；不是的話，回到原來的地方 */
 function endDrag(drop) {
@@ -612,7 +605,7 @@ addEventListener('pointermove', e => {
 addEventListener('pointerup', e => {
   if (!drag || e.pointerId !== drag.pid) return;
   /* 放手那一下不要又當成點擊 */
-  if (drag.on) { const no = c => { c.preventDefault(); c.stopPropagation(); }; addEventListener('click', no, { capture: true, once: true }); setTimeout(() => removeEventListener('click', no, true), 50); }
+  if (drag.on) noClick();
   endDrag(true);
 });
 addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.pid) endDrag(); });
@@ -627,7 +620,7 @@ rowsBox.addEventListener('contextmenu', e => { if (drag) e.preventDefault(); });
   b.append(i, n); b.addEventListener('click', () => change(() => { now.theme = id; })); $('pals').append(b);
 });
 $('easeSel').append(option('', '零件原本的'), ...EASES.map(x => option(x.id, x.n)));
-$('easeSel').addEventListener('change', e => change(() => { now.ease = e.target.value; }));
+$('easeSel').addEventListener('change', e => change(() => { now.ease = e.target.value; }, { play: 'all' }));
 $('about').addEventListener('input', e => { now.about = e.target.value; keep(); });
 
 /* 收藏的零件自動放到合適的位置：動作套在區塊上，背景鋪在後面，配色管整頁 */
@@ -652,14 +645,14 @@ const faves = loadPicks;
 addEventListener('storage', e => { if (mode !== 'new') return; if (e.key === 'mk-new') { now = fixNew(load('mk-new', BLANK)); drawSide(); draw(); } if (e.key === 'lib-picks') drawStarts(); });
 function usePicks() {
   const ids = faves(); let left = []; open = -1;
-  change(() => { left = putIn(now, ids); });
+  change(() => { left = putIn(now, ids); }, { play: 'all' });
   toast(left.length ? `放好了。這幾個沒有位置：${left.join('、')}` : `收藏的 ${ids.length} 個都放好了`);
 }
 function drawStarts() {
   const chip = (t, f, on) => { const b = el('button', 'chip', t); b.type = 'button'; if (on != null) b.setAttribute('aria-pressed', on); b.addEventListener('click', f); return b; };
   const n = faves().length;
   const same = JSON.stringify([now.theme, now.blocks]);
-  fill($('starts'), [...STARTS.map(([name, theme, blocks]) => chip(name, () => { open = -1; keepY = 0; change(() => { now = { ...fixNew({ theme, blocks }), about: now.about }; }); toast(`「${name}」排好了，不喜歡可以按復原`); }, same === JSON.stringify([theme, fixNew({ blocks }).blocks]))), ...(n ? [chip(`我收藏的 ${n} 個`, usePicks)] : [])]);
+  fill($('starts'), [...STARTS.map(([name, theme, blocks]) => chip(name, () => { open = -1; keepY = 0; change(() => { now = { ...fixNew({ theme, blocks }), about: now.about }; }, { play: 'all' }); if (small.matches) setView('see'); toast(`「${name}」排好了`, undoIt); }, same === JSON.stringify([theme, fixNew({ blocks }).blocks]))), ...(n ? [chip(`我收藏的 ${n} 個`, usePicks)] : [])]);
 }
 
 /* ---------- 左邊：改我的網頁 ---------- */
@@ -672,8 +665,8 @@ const TIPS = [
 ];
 function aim(n) {
   at = n; drawMine();
-  frame.contentWindow.postMessage({ mark: n }, '*');
-  if (matchMedia('(max-width: 900px)').matches) { setView('edit'); $('target').scrollIntoView({ block: 'center' }); }
+  tell({ mark: n });
+  if (small.matches) { setView('edit'); $('target').scrollIntoView({ block: 'center' }); }
 }
 function addMine(id) {
   const spot = spots(parse(mine.src)), e = spot[at], it = BY.get(id), whole = ['color', 'rule'].includes(kindOf(it)), n = whole ? -1 : at, how = whole ? 'ask' : waysOf(it, e)[0];
@@ -688,7 +681,7 @@ function addMine(id) {
   toast(how === 'ask' ? `記下來了，「${it.n}」會寫在給 AI 的指令裡` : `加上「${it.n}」了`);
 }
 function drawMine() {
-  const has = !!mine.src; $('pasteBox').hidden = has; $('changeBox').hidden = !has; $('pickMode').hidden = !has;
+  const has = !!mine.src; $('pasteBox').hidden = has; $('changeBox').hidden = !has; 
   if (!has) return;
   const d = parse(mine.src), all = spots(d), e = all[at];
   $('places').replaceChildren(option('', '也可以從這裡選', !e), ...all.map((x, i) => [x, i]).filter(([x]) => /^(h\d|p|img|svg|button|a|nav|header|footer|main|section|form|ul|ol|table|article|blockquote|input|textarea|select|label)$/.test(x.localName) || [...x.childNodes].some(n => n.nodeType === 3 && n.data.trim())).slice(0, 400).map(([x, i]) => option(i, labelOf(x), i === at)));
@@ -702,8 +695,8 @@ function drawMine() {
   [...places.options].forEach(o => { const t = o.text; if (total.get(t) > 1) { nth.set(t, (nth.get(t) || 0) + 1); o.text = `${t}（第 ${nth.get(t)} 個）`; } });
   fill($('changes'), mine.list.map((c, i) => {
     const it = BY.get(c.id), li = el('li'), top = el('div', 'r-top'), whole = c.n < 0, t = all[c.n], name = el('button', 'r-name', it.n), more = el('div', 'r-more');
-    name.type = 'button'; name.append(el('small', '', whole ? '整個網頁' : nameIn(all, t))); name.addEventListener('click', () => { if (whole) return; at = c.n; drawMine(); frame.contentWindow.postMessage({ mark: c.n, move: 1 }, '*'); });
-    top.append(name, iconBtn('cut', `拿掉：${it.n}`, () => { change(() => mine.list.splice(i, 1)); toast(`拿掉「${it.n}」了，可以按復原`); })); li.append(top);
+    name.type = 'button'; name.append(el('small', '', whole ? '整個網頁' : nameIn(all, t))); name.addEventListener('click', () => { if (whole) return; at = c.n; drawMine(); tell({ mark: c.n, move: 1 }); });
+    top.append(name, iconBtn('cut', `拿掉：${it.n}`, () => { change(() => mine.list.splice(i, 1)); toast(`拿掉「${it.n}」了`, undoIt); })); li.append(top);
     const ways = whole ? ['ask'] : waysOf(it, t);
     if (ways.length > 1) { const s = el('select'); s.append(...ways.map(w => option(w, WAY[w], w === c.how))); s.addEventListener('change', () => change(() => { c.how = s.value; tidy(); })); const f = field('怎麼用', s); f.className = 'full'; more.append(f); }
     if (c.how === 'ask') { const p = el('p', 'mk-note full', '預覽裡看不到，會寫清楚請 AI 改。'); more.append(p); }
@@ -729,8 +722,8 @@ function checkSrc(s) {
 function startMine(s) {
   const err = checkSrc(s); $('srcErr').textContent = err;
   if (err) return;
-  mine = { src: s, list: [] }; past.mine = []; at = -1; picking = true; keepY = 0; press($('pickMode'), 'pickmode', 'pick'); keep(); drawSide(); draw();
-  if (matchMedia('(max-width: 900px)').matches) { setView('see'); $('views').querySelector('[data-view=see]').focus(); } else $('places').focus();
+  mine = { src: s, list: [] }; past.mine = []; ahead.mine = []; at = -1; picking = true; keepY = 0; press($('pickMode'), 'pickmode', 'pick'); keep(); drawSide(); draw();
+  if (small.matches) { setView('see'); $('views').querySelector('[data-view=see]').focus(); } else $('places').focus();
 }
 const DEMO = `<!DOCTYPE html>
 <html lang="${html.lang}">
@@ -766,38 +759,150 @@ $('srcGo').addEventListener('click', () => startMine($('src').value));
 $('srcDemo').addEventListener('click', () => startMine(DEMO));
 $('srcFile').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { $('src').value = await f.text(); startMine($('src').value); } e.target.value = ''; });
-$('srcBack').addEventListener('click', () => { $('src').value = mine.src; mine = { src: '', list: [] }; past.mine = []; at = -1; keep(); drawSide(); draw(); $('src').focus(); });
+$('srcBack').addEventListener('click', () => { $('src').value = mine.src; mine = { src: '', list: [] }; past.mine = []; ahead.mine = []; at = -1; keep(); drawSide(); draw(); $('src').focus(); });
 $('tUp').addEventListener('click', () => { const all = spots(parse(mine.src)), i = all.indexOf(all[at].parentElement); if (i >= 0) { aim(i); $('tUp').focus(); } });
-$('places').addEventListener('change', e => { if (e.target.value === '') return; at = +e.target.value; drawMine(); frame.contentWindow.postMessage({ mark: at, move: 1 }, '*'); $('places').focus(); });
+$('places').addEventListener('change', e => { if (e.target.value === '') return; at = +e.target.value; drawMine(); tell({ mark: at, move: 1 }); $('places').focus(); });
 
 /* ---------- 挑零件 ---------- */
-let cat = '';
-function drawAdd() {
-  const words = $('addQ').value.trim(), mineMode = mode === 'mine';
-  const ok = it => mineMode || ['block', 'rule'].includes(kindOf(it));
-  const list = find($('addQ').value, ORDER.filter(it => ok(it) && (words || !cat || it.c === cat)));
-  fill($('addCats'), ['', ...Object.keys(CAT).filter(c => ORDER.some(it => it.c === c && ok(it)))].map(c => { const b = el('button', 'chip', c ? CAT[c] : '全部'); b.type = 'button'; b.setAttribute('aria-pressed', !words && cat === c); b.addEventListener('click', () => { cat = c; $('addQ').value = ''; drawAdd(); }); return b; }));
-  $('addN').textContent = words ? list.length ? `找到 ${list.length} 個` : '沒有找到，換個說法試試。' : '';
-  $('addList').replaceChildren(...(list.length ? list.map(it => {
-    const li = el('li'), used = !mineMode && now.blocks.some(b => b.id === it.id), b = el('button', '', it.n); b.type = 'button'; b.disabled = used;
-    b.append(el('small', '', used ? '已經在頁面上了' : it.d));
-    b.addEventListener('click', () => { $('addDlg').close(); if (mineMode) return addMine(it.id); let end = now.blocks.findIndex(x => RANK(BY.get(x.id)) >= 8); while (now.blocks[end]?.by) end--; const n = TOP.includes(it.id) ? 0 : end < 0 || RANK(it) >= 8 ? now.blocks.length : end; change(() => { now.blocks = inOrder([...now.blocks.slice(0, n), B(it.id), ...now.blocks.slice(n)]); open = whereIs(it.id); }, () => open); toast(`加上「${it.n}」了`); }); li.append(b); return li;
-  }) : []));
+let cat = '', partCat = 'block', spotAt = null, carry = null;
+/* 出場方式和背景要套在一塊上面，這些塊可以套 */
+const takes = b => kindOf(BY.get(b.id)) === 'block' && !TOP.includes(b.id);
+const partIn = it => { const k = kindOf(it), b = now.blocks[open]; return k === 'color' ? now.theme === it.id : k === 'ease' ? now.ease === it.id : k === 'move' ? b?.move === it.id : k === 'bg' ? b?.bg === it.id : whereIs(it.id) >= 0; };
+/* 小圖：和零件頁畫的是同一份，平常不動，滑過去才動 */
+const thumbs = new IntersectionObserver(es => es.forEach(e => { const h = e.target.host_; if (e.isIntersecting) { if (!h.on) mount(h, h.item, { still: true }); } else if (h.on) unmount(h); }), { rootMargin: '200px 0px' });
+function thumb(it, f) {
+  const li = el('li'), b = el('button', 'th'), pic = el('span', 'th-pic'), h = el('span', 'host'); b.type = 'button'; b.dataset.id = it.id; b.title = it.d;
+  h.item = it; h.inert = true; pic.host_ = h; pic.setAttribute('aria-hidden', 'true'); pic.append(h); b.append(pic, el('b', '', it.n)); li.append(b); thumbs.observe(pic);
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !RM.matches && h.on && !carry) mount(h, it, { still: false }); });
+  b.addEventListener('pointerleave', () => { if (h.on && !RM.matches) mount(h, it, { still: true }); });
+  b.addEventListener('click', f); return li;
 }
-const openAdd = () => { cat = mode === 'new' ? 'block' : ''; $('addQ').value = ''; $('addT').textContent = mode === 'new' ? '加一個零件' : '這裡要用哪個零件'; drawAdd(); $('addDlg').showModal(); $('addDlg').firstElementChild.scrollTop = 0; if (matchMedia('(pointer: fine)').matches) $('addQ').focus(); };
-$('addBtn').addEventListener('click', openAdd); $('tMore').addEventListener('click', openAdd); $('addQ').addEventListener('input', drawAdd);
+const thSize = new ResizeObserver(es => es.forEach(e => { const p = e.target.querySelector('.th-pic'); if (p?.clientWidth) e.target.style.setProperty('--thumb', p.clientWidth / 360); }));
+thSize.observe($('partList')); thSize.observe($('addList'));
+function showThumbs(ul, list, f) {
+  ul.querySelectorAll('.th-pic').forEach(p => { thumbs.unobserve(p); unmount(p.host_); });
+  ul.replaceChildren(...list.map(it => thumb(it, () => f(it.id)))); const p = ul.querySelector('.th-pic'); if (p?.clientWidth) ul.style.setProperty('--thumb', p.clientWidth / 360);
+}
+const countOf = (words, list) => words ? list.length ? `找到 ${list.length} 個` : '沒有找到，換個說法試試。' : '';
+function drawParts() {
+  const q = $('partQ').value.trim(), list = find(q, ORDER.filter(it => q || !partCat || it.c === partCat));
+  $('partCat').value = q ? '' : partCat; $('partN').textContent = countOf(q, list); showThumbs($('partList'), list, id => usePart(id)); markParts();
+}
+function markParts() { $('partList').querySelectorAll('.th').forEach(b => b.classList.toggle('in', partIn(BY.get(b.dataset.id)))); }
+$('partCat').append(option('', '全部零件'), ...GROUPS.map(([, name, , cats]) => { const g = el('optgroup'); g.label = name; g.append(...Object.entries(cats).map(([c, n]) => option(c, n))); return g; }));
+$('partCat').addEventListener('change', e => { partCat = e.target.value; $('partQ').value = ''; drawParts(); });
+$('partQ').addEventListener('input', drawParts);
+function drawSpot() { if (spotAt && whereIs(spotAt.id) < 0) spotAt = null; $('spotBar').hidden = !spotAt; $('startBox').hidden = !!spotAt; if (spotAt) $('spotText').textContent = (spotAt.where === 'above' ? '選一個，加在這塊上面：' : '選一個，加在這塊下面：') + BY.get(spotAt.id).n; }
+$('spotNo').addEventListener('click', () => { spotAt = null; drawSpot(); });
+
+/* 用一個零件：版面放進頁面，出場方式和背景套在一塊上，配色和速度感管整頁 */
+function usePart(id, spot, from) {
+  const it = BY.get(id), k = kindOf(it), off = partIn(it) && !spot;
+  if (k === 'color') { change(() => { now.theme = off ? '' : id; }); return toast(off ? '配色改回原本的' : `整頁換成「${it.n}」了`, undoIt); }
+  if (k === 'ease') { change(() => { now.ease = off ? '' : id; }, { play: 'all' }); return toast(now.blocks.some(b => b.move) ? `出場的速度感換成「${it.n}」了` : '記下來了。先幫零件選一種出場方式，才看得出差別', undoIt); }
+  if (k === 'move' || k === 'bg') {
+    const key = k === 'move' ? 'move' : 'bg', b = spot ? now.blocks[whereIs(spot.id)] : now.blocks[open];
+    if (!b || !takes(b)) { if (small.matches) setView('see'); return toast(k === 'move' ? '先在畫面上點一塊，再選它的出場方式' : '先在畫面上點一塊，再選它的背景'); }
+    const n = BY.get(b.id).n;
+    if (k === 'move' && STILL.includes(b.id)) return toast(`「${n}」加上動作會看不清楚，換一塊試試`);
+    if (k === 'bg' && it.j && now.blocks.some(o => o !== b && o.bg === id)) return toast(`「${it.n}」一頁放一次就好`);
+    change(() => { b[key] = off ? '' : id; open = whereIs(b.id); }, { play: whereIs(b.id), to: small.matches ? whereIs(b.id) : undefined }); if (small.matches) setView('see');
+    return toast(off ? `拿掉「${it.n}」了` : `「${n}」加上「${it.n}」了`, undoIt);
+  }
+  const old = whereIs(id);
+  if (old >= 0) {
+    if (spot) { spotAt = null; moveTo(id, spot.id, spot.where, { from }); drawSpot(); return tell({ quit: 1 }); }
+    open = old; drawNew(); if (small.matches) { setView('see'); draw({ to: old }); } else tell({ sel: old, go: 1 });
+    return toast(`「${it.n}」已經在頁面上了`);
+  }
+  const near = spot || spotAt || (now.blocks[open] && !pinned(now.blocks[open].id) && { id: now.blocks[open].id, where: 'below' });
+  let next;
+  if (near && !pinned(id)) next = place([...now.blocks, B(id)], id, near.id, near.where);
+  else { let end = now.blocks.findIndex(x => RANK(BY.get(x.id)) >= 8); while (now.blocks[end]?.by) end--; const n = TOP.includes(id) ? 0 : end < 0 || RANK(it) >= 8 ? now.blocks.length : end; next = inOrder([...now.blocks.slice(0, n), B(id), ...now.blocks.slice(n)]); }
+  spotAt = null; change(() => { now.blocks = next; open = whereIs(id); }, () => ({ to: whereIs(id), from, play: whereIs(id) })); drawSpot(); if (small.matches) setView('see');
+  toast(`加上「${it.n}」了`, undoIt);
+}
+
+/* 從清單拖進畫面：手一直抓著，位置告訴畫面，由畫面決定放哪 */
+const inBox = (x, y) => { const r = box.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; };
+function endCarry(drop) {
+  const c = carry; if (!c || c.done) return; clearTimeout(c.timer);
+  if (!c.on) { carry = null; return; }
+  c.ghost.remove(); unmount(c.pic); document.documentElement.classList.remove('dragging'); box.classList.remove('over');
+  const hit = drop && inBox(c.x, c.y);
+  if (hit && c.seen) { c.done = true; tell({ land: 1 }); setTimeout(() => { if (carry === c) carry = null; }, 1500); } else { carry = null; if (c.seen) tell({ quit: 1 }); if (hit) usePart(c.id); }
+}
+function carryOn() {
+  const c = carry, it = BY.get(c.id), r = c.th.querySelector('.th-pic').getBoundingClientRect(), z = r.width / c.th.querySelector('.th-pic').offsetWidth;
+  c.on = true; clearTimeout(c.timer); c.z = z; c.ghost = el('div', 'th-ghost'); const p = el('span', 'th-pic'), h = c.pic = el('span', 'host'); p.append(h); c.ghost.append(p, el('b', '', it.n)); c.ghost.setAttribute('aria-hidden', 'true'); c.ghost.inert = true; document.body.append(c.ghost); mount(h, it, { still: true });
+  document.documentElement.classList.add('dragging'); getSelection().removeAllRanges(); carryMove();
+}
+function carryMove() {
+  const c = carry, it = BY.get(c.id), k = kindOf(it), over = inBox(c.x, c.y), can = now.blocks.length && picking && !coming && !['color', 'ease', 'rule'].includes(k) && !TOP.includes(c.id);
+  c.ghost.style.transform = `translate(${c.x / c.z}px,${c.y / c.z}px)`; c.ghost.classList.toggle('in', over && !!c.seen); box.classList.toggle('over', over && !can);
+  if (!can || (!over && !c.seen)) return;
+  const r = frame.getBoundingClientRect(), s = r.width / frame.offsetWidth; c.seen = true;
+  tell({ carry: { id: c.id, kind: k === 'move' || k === 'bg' ? 'on' : '', p: canPair(c.id), x: (c.x - r.left) / s, y: (c.y - r.top) / s, away: !over } });
+}
+$('partList').addEventListener('pointerdown', e => {
+  const th = e.target.closest('.th'); if (!th || carry || e.button || !e.isPrimary || small.matches) return;
+  carry = { id: th.dataset.id, th, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pid: e.pointerId, now: e.pointerType === 'mouse' };
+  if (!carry.now) carry.timer = setTimeout(carryOn, 320);
+});
+addEventListener('pointermove', e => {
+  const c = carry; if (!c || c.done || e.pointerId !== c.pid) return;
+  c.x = e.clientX; c.y = e.clientY; if (c.on) return carryMove();
+  const go = Math.hypot(c.x - c.sx, c.y - c.sy);
+  if (c.now && go > 5) { $('partList').setPointerCapture?.(e.pointerId); carryOn(); } else if (!c.now && go > 9) endCarry();
+});
+addEventListener('pointerup', e => { if (!carry || carry.done || e.pointerId !== carry.pid) return; if (carry.on) noClick(); endCarry(true); });
+addEventListener('pointercancel', e => { if (carry && e.pointerId === carry.pid) endCarry(); });
+addEventListener('keydown', e => { if (carry?.on && e.key === 'Escape') { e.preventDefault(); endCarry(); } });
+addEventListener('blur', () => { if (carry && !carry.done && document.activeElement !== frame) endCarry(); });
+$('partList').addEventListener('dragstart', e => e.preventDefault());
+$('partList').addEventListener('touchmove', e => { if (carry?.on) e.preventDefault(); }, { passive: false });
+$('partList').addEventListener('contextmenu', e => { if (carry) e.preventDefault(); });
+
+/* 「改我的網頁」用的挑零件視窗 */
+function drawAdd() {
+  const words = $('addQ').value.trim(), list = find(words, ORDER.filter(it => words || !cat || it.c === cat));
+  fill($('addCats'), ['', ...Object.keys(CAT)].map(c => { const b = el('button', 'chip', c ? CAT[c] : '全部'); b.type = 'button'; b.setAttribute('aria-pressed', !words && cat === c); b.addEventListener('click', () => { cat = c; $('addQ').value = ''; drawAdd(); }); return b; }));
+  $('addN').textContent = countOf(words, list); showThumbs($('addList'), list, id => { $('addDlg').close(); addMine(id); });
+}
+$('tMore').addEventListener('click', () => { cat = 'enter'; $('addQ').value = ''; $('addT').textContent = '這裡要用哪個零件'; $('addDlg').showModal(); drawAdd(); if (matchMedia('(pointer: fine)').matches) $('addQ').focus(); });
+$('addQ').addEventListener('input', drawAdd);
+$('addDlg').addEventListener('close', () => showThumbs($('addList'), [], () => {}));
+$('addBtn').addEventListener('click', () => { spotAt = null; drawSpot(); setView('add'); });
 
 /* ---------- 上面的切換 ---------- */
-const drawUndo = () => document.querySelectorAll('.undo').forEach(b => { b.disabled = !past[mode].length; });
-function drawSide() { $('newBox').hidden = mode !== 'new'; $('mineBox').hidden = mode !== 'mine'; $('pickMode').hidden = mode !== 'mine' || !mine.src; if (mode === 'new') { drawStarts(); drawNew(); } else drawMine(); drawUndo(); }
-function setMode(m) { mode = m; keepY = 0; press($('modes'), 'mode', m); save('mk-mode', m); drawSide(); draw(); }
-function setView(v) { $('cols').dataset.view = v; press($('views'), 'view', v); fit(); }
-const tabs = (box, key, f) => $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press($(box), key, b.dataset[key]); f(b.dataset[key]); } });
+const drawUndo = () => { $('undoBtn').disabled = !past[mode].length; $('redoBtn').disabled = !ahead[mode].length; };
+let tab = 'add', view = 'see';
+function drawViews() {
+  const shown = small.matches ? view : tab, cols = $('cols'); cols.dataset.view = view === 'see' ? 'see' : 'edit'; cols.dataset.tab = tab; $('addHint').textContent = small.matches ? '點一下就會放進畫面。' : '拖進右邊的畫面，或點一下。'; press($('views'), 'view', mode === 'mine' && view !== 'see' ? 'edit' : shown);
+  $('views').querySelectorAll('button').forEach(b => { const v = b.dataset.view; b.hidden = v === 'see' ? false : (v === 'edit') !== (mode === 'mine'); });
+  $('newBox').querySelectorAll('[data-tabbox]').forEach(d => { d.hidden = d.dataset.tabbox !== tab; });
+}
+function drawSide() {
+  $('newBox').hidden = mode !== 'new'; $('mineBox').hidden = mode !== 'mine'; $('pickMode').hidden = mode === 'mine' && !mine.src; $('pickMode').firstElementChild.textContent = mode === 'new' ? '擺放' : '點選';
+  if (mode === 'new') { drawStarts(); drawNew(); drawSpot(); } else drawMine(); drawUndo(); drawTip();
+}
+function setView(v) {
+  const was = view; view = v; if (v !== 'see' && v !== 'edit') tab = v; drawViews(); if (small.matches && was !== v) scrollTo(0, 0);
+  /* 小圖要看得到大小才畫得出來 */
+  if (tab === 'add' && mode === 'new' && !$('partList').children.length && $('partList').offsetParent) drawParts();
+}
+function setMode(m) { mode = m; keepY = 0; open = -1; picking = true; press($('pickMode'), 'pickmode', 'pick'); press($('modes'), 'mode', m); save('mk-mode', m); view = m === 'mine' && !mine.src ? 'edit' : 'see'; drawViews(); drawSide(); setView(view); draw({ play: 'all' }); }
+small.addEventListener('change', () => { drawViews(); setView(view); fit(); });
+const tabs = (b0, key, f) => $(b0).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press($(b0), key, b.dataset[key]); f(b.dataset[key]); } });
 tabs('modes', 'mode', setMode);
-tabs('views', 'view', v => { setView(v); scrollTo(0, 0); });
+tabs('views', 'view', setView);
 tabs('sizes', 'size', v => { size = v; fit(); });
-tabs('pickMode', 'pickmode', v => { picking = v === 'pick'; draw(); });
-$('again').addEventListener('click', () => draw());
+tabs('pickMode', 'pickmode', v => { picking = v === 'pick'; drawTip(); draw(picking ? {} : { play: 'all' }); });
+$('again').addEventListener('click', () => draw({ play: 'all' }));
+/* 第一次來的提示，會拖會點之後就不再出現 */
+function drawTip() { $('tip').hidden = mode !== 'new' || !picking || !now.blocks.length || load('mk-tip', false); }
+function tipDone() { if (mode === 'new' && !load('mk-tip', false)) { save('mk-tip', true); drawTip(); } }
+$('tipNo').addEventListener('click', tipDone);
 
 /* ---------- 拿走 ---------- */
 $('outAi').addEventListener('click', () => copy(mode === 'new' ? promptNew(now) : promptMine($('attach').checked), mode === 'new' && !now.about.trim() ? '複製好了。貼上之後，記得把【】裡換成你的介紹' : '整頁都複製好了，貼給你的 AI 吧'));
@@ -814,4 +919,7 @@ const first = mode === 'new' && !load('mk-new', null);
 if (first) now = fixNew({ theme: STARTS[0][1], blocks: STARTS[0][2] });
 setMode(location.hash === '#picks' ? 'new' : location.hash === '#mine' ? 'mine' : load('mk-mode', 'new') === 'mine' ? 'mine' : 'new');
 if (location.hash === '#picks') { history.replaceState(null, '', location.pathname); if (faves().length) { if (first) now = fixNew(BLANK); usePicks(); } }
+/* 從零件頁按「放進我的網頁」過來的 */
+const bring = location.hash.startsWith('#add-') ? location.hash.slice(5) : '';
+if (BY.has(bring)) { history.replaceState(null, '', location.pathname); if (mode !== 'new') setMode('new'); usePart(bring); }
 }

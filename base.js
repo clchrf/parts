@@ -161,7 +161,12 @@ function find(q, list = ORDER) {
   const score = new Map(list.map(x => [x, bits.reduce((s, b, i) => s + (HAY.get(x).includes(b) ? worth[i] : 0), 0)])), best = Math.max(0, ...score.values());
   return best ? list.filter(x => score.get(x) >= best * .6).sort((a, b) => score.get(b) - score.get(a)).slice(0, 24) : [];
 }
-function toast(msg) { const t = $('toast'); (document.querySelector('dialog[open]') || document.body).append(t); t.textContent = msg; void t.offsetWidth; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+/* act 是 [按鈕上的字, 要做的事]，例如復原 */
+function toast(msg, act) {
+  const t = $('toast'); (document.querySelector('dialog[open]') || document.body).append(t); t.textContent = msg; t.classList.toggle('act', !!act);
+  if (act) { const b = el('button', '', act[0]); b.type = 'button'; b.addEventListener('click', () => { t.classList.remove('on'); act[1](); }); t.append(b); }
+  void t.offsetWidth; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), act ? 5000 : Math.max(2200, msg.length * 130));
+}
 async function copy(text, msg) {
   let ok = true;
   try { await navigator.clipboard.writeText(text); }

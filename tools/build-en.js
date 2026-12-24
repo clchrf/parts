@@ -43,8 +43,8 @@ function translate(src, isHtml) {
 const fixed = (f, s) => (FIX[f] || []).reduce((t, [a, b]) => { if (!t.includes(a)) throw new Error(`${f} 找不到要替換的：${a}`); return t.split(a).join(b); }, s);
 
 const out = {};
-for (const f of [...ITEMS, 'base.js', 'app.js', 'make.js']) out[f] = translate(fixed(f, read(f)));
-out['app.js'] = out['app.js'].replace(/img\//g, '../img/');
+for (const f of [...ITEMS, 'base.js', 'stage.js', 'app.js', 'arrange.js', 'make.js']) out[f] = translate(fixed(f, read(f)));
+for (const f of ['app.js', 'stage.js']) out[f] = out[f].replace(/img\//g, '../img/');
 for (const f of ['index.html', 'make.html']) out[f] = translate(fixed(f, read(f)), true).replace(/(href|src)="(img\/|style\.css|make\.css)/g, '$1="../$2');
 
 if (missing.size || missWords.size) {

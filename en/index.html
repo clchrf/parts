@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@200..900&text=%E2%80%98%E2%80%99%E2%80%9C%E2%80%9D%E2%80%A6%C2%B7&display=swap">
-<link rel="stylesheet" href="../style.css?v=5381ee04">
+<link rel="stylesheet" href="../style.css?v=df59279c">
 </head>
 <body>
 <header class="nav">
@@ -36,6 +36,7 @@
       <a href="make.html">Build a page</a>
     </nav>
     <div class="nav-tools">
+      <button type="button" class="icon-btn" id="findBtn" title="Search (/)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5"/></svg></button>
       <button type="button" class="lang-btn" id="pauseBtn" aria-pressed="false">Pause motion</button>
       <a class="lang-btn" id="langBtn" href="../" lang="zh-Hant" hreflang="zh-Hant">中文</a>
       <button type="button" class="icon-btn" id="themeBtn"></button>
@@ -45,13 +46,19 @@
 </header>
 
 <main class="wrap" id="top">
-  <section class="hero">
-    <div>
+  <section class="hero" id="hero">
+    <div class="hero-main">
       <h1 class="hero-title rise d1">Web Parts Shop</h1>
       <p class="lead rise d2">Experience, motion, transitions, layouts and assets. All the parts for making web pages. Don’t know the name? Search by feeling.</p>
+      <div class="find rise d3" id="find">
+        <label class="find-box" for="q">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5"/></svg>
+          <input type="search" id="q" placeholder="Try: confusing, button, page change" aria-label="Search parts" autocomplete="off" enterkeyhint="search">
+        </label>
+        <div class="chips" id="hints"></div>
+      </div>
       <div class="btns rise d3">
-        <a class="pill dark" href="#find">Start browsing</a>
-        <a class="pill gray" href="make.html">Build a page</a>
+        <a class="pill dark" href="make.html">Build a page</a>
         <button type="button" class="pill gray" id="luckyBtn">Surprise me</button>
       </div>
     </div>
@@ -60,14 +67,6 @@
       <div class="frog-host" id="frogHost"></div>
       <div class="frog-moves" id="frogMoves" role="group" aria-label="Ask the frog to show a move"></div>
     </div>
-  </section>
-
-  <section class="find" id="find">
-    <label class="find-box" for="q">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5"/></svg>
-      <input type="search" id="q" placeholder="Try: confusing, button, page change" aria-label="Search parts" autocomplete="off">
-    </label>
-    <div class="chips" id="hints"></div>
   </section>
 
   <section class="sec" id="results" hidden>
@@ -116,10 +115,14 @@
     <div class="do" id="dDoBox"><h3>How to do it</h3><ul id="dDo"></ul></div>
     <div class="code-head">
       <div class="seg" id="dTabs" role="group" aria-label="Choose what to copy"></div>
-      <button type="button" class="pill dark" id="dCopy">Copy</button>
     </div>
     <pre class="code" id="dCode" tabindex="0"></pre>
-    <div class="pd-nav"><button type="button" class="chip" id="dPrev">‹ Previous</button><button type="button" class="chip" id="dPick" aria-pressed="false"></button><button type="button" class="chip" id="dNext">Next ›</button></div>
+    <div class="pd-nav">
+      <div class="pd-step"><button type="button" class="icon-btn" id="dPrev" aria-label="Previous" title="Previous (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><button type="button" class="icon-btn" id="dNext" aria-label="Next" title="Next (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
+      <button type="button" class="pill gray" id="dPick" aria-pressed="false"></button>
+      <a class="pill gray" id="dMake" href="make.html">Add to my page</a>
+      <button type="button" class="pill dark" id="dCopy">Copy for AI</button>
+    </div>
   </div>
 </dialog>
 
@@ -132,12 +135,13 @@
   </div>
 </dialog>
 
-<script src="items-ux.js?v=5381ee04"></script>
-<script src="items-motion.js?v=5381ee04"></script>
-<script src="items-transition.js?v=5381ee04"></script>
-<script src="items-layout.js?v=5381ee04"></script>
-<script src="items-assets.js?v=5381ee04"></script>
-<script src="base.js?v=5381ee04"></script>
-<script src="app.js?v=5381ee04"></script>
+<script src="items-ux.js?v=df59279c"></script>
+<script src="items-motion.js?v=df59279c"></script>
+<script src="items-transition.js?v=df59279c"></script>
+<script src="items-layout.js?v=df59279c"></script>
+<script src="items-assets.js?v=df59279c"></script>
+<script src="base.js?v=df59279c"></script>
+<script src="stage.js?v=df59279c"></script>
+<script src="app.js?v=df59279c"></script>
 </body>
 </html>

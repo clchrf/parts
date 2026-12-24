@@ -1,99 +1,5 @@
 {
 'use strict';
-{
-  /* @property only works at document level, so collect them first */
-  const s = el('style'); s.textContent = LIB.flatMap(x => x.s.match(/@property[^}]+\}/g) || []).join('\n'); document.head.append(s);
-}
-let paused = RM.matches;
-const rAF = window.requestAnimationFrame.bind(window), held = [];
-let forceUntil = 0;
-window.requestAnimationFrame = f => paused && performance.now() > forceUntil ? (held.push(f), 0) : rAF(f);
-
-const BASE = `:host{color:var(--ink);font:17px/1.55 var(--font);overflow:hidden}
-*,::before,::after{box-sizing:border-box}
-.__s{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);align-items:safe center;justify-items:safe center;width:100%;height:100%}
-.__sc{width:100%;height:100%;container-type:size;overflow:hidden}
-.__sp{height:75cqh;display:grid;place-items:center;color:var(--ink-3);font-size:15px}
-:focus-visible{outline:3px solid var(--link);outline-offset:2px}`;
-const scrollers = new Set();
-
-function mount(host, it, o = {}) {
-  unmount(host);
-  const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-  const still = o.still ?? paused;
-  const no = (o.bad ?? host.bad) && it.bad, js = no ? no.j === 1 ? it.j : no.j : it.j;   /* The version without the fix */
-  let css = tune(it.s + (no?.s ? '\n' + no.s : ''), o.speed).replace(/photo-(\d)\.svg/g, '../img/photo-$1.svg');
-  let html = (no?.h ?? it.h).replace(/photo-(\d)\.svg/g, '../img/photo-$1.svg');
-  if (it.tile) {
-    html = html.replace('Your content', o.frog ? FROG : '<img src="../img/frog.svg" alt="" width="66">');
-    css += o.frog
-      ? `.${it.id}{width:min(66%,270px)}svg{display:block;width:100%;overflow:visible;transform-origin:50% 100%}${still ? '' : 'svg{animation:_br 2.8s ease-in-out infinite}.eye{transform-box:fill-box;transform-origin:center;animation:_bl 5.2s infinite}'}@keyframes _br{50%{transform:scale(1.025,.97)}}@keyframes _bl{0%,95%,100%{transform:none}97%{transform:scaleY(.1)}}`
-      : `.${it.id}{display:grid;place-items:center;width:136px;height:98px;border-radius:22px;background:var(--card);box-shadow:var(--shadow)}`;
-  }
-  if (it.w) {
-    css = css.replace(/(\d)vh\b/g, '$1cqh');
-    html = `<div class="__sc" tabindex="${o.big ? 0 : -1}" aria-label="Scroll to see the effect">${it.bare ? '' : '<div class="__sp">Scroll down</div>'}${html}${it.own ? '' : `<div class="__sp"${it.bare ? ' style="height:140cqh"' : ''}></div>`}</div>`;
-    if (o.big) css += `.__sc{overflow-y:auto}`; else if (it.own) css += `.${it.id}{overflow:hidden}`;
-  }
-  if (still) css += it.w ? '' : it.loop ? '*,::before,::after{animation-play-state:paused!important;animation-delay:-.6s!important}' : '*,::before,::after{animation:none!important}';
-  /* Layouts always preview the desktop version, scaled down on narrow screens. Copied code keeps the phone rules */
-  const W = host.clientWidth || 390, narrow = W < 500;
-  if (it.z) css = css.replace(/@media \(max-width: \d+px\)/g, '@media not all');
-  const zoom = o.big && !narrow ? Math.min(1, (it.z || .74) * 1.8) * (it.z ? 1 : it.full ? .8 : 1.35) : it.z ? it.z * (narrow ? Math.min(1, W / 390) : 1) : 1;
-  root.innerHTML = `<style>${BASE}\n${css}\n.__s{zoom:${zoom}${it.end ? ';align-items:end' : ''}}</style><div class="__s">${html}</div>`;
-  if (o.accent) host.style.setProperty('--link', o.accent); else host.style.removeProperty('--link');
-  host.on = it;
-  if (js && !(still && it.auto)) js(root);
-  if (it.w) {
-    const sc = it.own ? root.querySelector('.' + it.id) : root.querySelector('.__sc');
-    const s = { sc, host, own: it.own, at: 0, dir: 1, wait: 700, still };
-    if (o.big) for (const ev of ['wheel', 'pointerdown', 'keydown', 'touchstart']) sc.addEventListener(ev, () => scrollers.delete(s), { passive: true });
-    if (still) rAF(() => { sc.scrollTop = (sc.scrollHeight - sc.clientHeight) * (it.bare ? 0 : .5); }); else { scrollers.add(s); run(); }
-    host.scroller = s;
-  }
-  if (it.toggle && !still) host.timer = setTimeout(() => poke(host), 650);
-}
-function unmount(host) {
-  clearTimeout(host.timer);
-  if (host.scroller) { scrollers.delete(host.scroller); host.scroller = null; }
-  if (host.shadowRoot) host.shadowRoot.innerHTML = '';
-  host.on = null;
-}
-function poke(host) { const e = host.shadowRoot?.querySelector('.__s')?.firstElementChild; if (e) (e.querySelector('button') || e).click(); }
-
-/* Scroll items: slowly scroll down and back by themselves */
-let running = false, lastT = 0;
-function run() { if (!running) { running = true; lastT = 0; rAF(step); } }
-function step(t) {
-  const dt = Math.min(lastT ? t - lastT : 16, 50); lastT = t;
-  for (const s of scrollers) {
-    if ((s.wait -= dt) > 0) continue;
-    const max = s.sc.scrollHeight - s.sc.clientHeight;
-    if (s.own) {
-      const n = Math.round(max / s.sc.clientHeight), at = Math.round(s.sc.scrollTop / s.sc.clientHeight);
-      if (at >= n) s.dir = -1; else if (at <= 0) s.dir = 1;
-      s.sc.scrollTo({ top: (at + s.dir) * s.sc.clientHeight, behavior: 'smooth' }); s.wait = 1700;
-    } else {
-      s.at += s.dir * dt * Math.max(.07, max / 9000);
-      if (s.at >= max || s.at <= 0) { s.at = Math.max(0, Math.min(max, s.at)); s.dir *= -1; s.wait = 900; }
-      s.sc.scrollTop = s.at;
-    }
-  }
-  if (scrollers.size) rAF(step); else running = false;
-}
-
-/* Play only while visible and clear when off screen, so long pages stay fast */
-const io = new IntersectionObserver(es => es.forEach(e => {
-  const h = e.target;
-  if (e.isIntersecting && e.intersectionRatio >= .2) { if (!h.on) mount(h, h.item); }
-  else if (!e.isIntersecting && h.on) unmount(h);
-}), { threshold: [0, .2], rootMargin: '40px 0px' });
-
-function replay(host, o = {}) {
-  forceUntil = performance.now() + 3000;
-  mount(host, host.item, { ...o, still: false });
-}
-
 let cur = null, tab = 'ai', opt = {}, order = ORDER, query = '', shown = [];
 let picks = loadPicks();
 /* Keep saved parts the same across open tabs */
@@ -119,6 +25,8 @@ function card(it) {
   if (it.once || it.toggle || it.w || it.loop) tool('replay', 'Replay', () => replay(host));
   tool('big', 'Enlarge', () => openItem(it.id));
   st.append(host, tools);
+  /* When nothing in the preview can be pressed, clicking the picture enlarges it */
+  if (!it.say && !it.toggle && !it.j && !it.pal && !['hover', 'open', 'page'].includes(it.c) && !/<(button|a|input|summary|label)\b/.test(it.h) && !/:hover|data-copy/.test(it.s + it.h)) { st.classList.add('zoom'); st.addEventListener('click', e => { if (!e.target.closest('.tools')) openItem(it.id); }); }
   const b = el('div', 'tool-body'), h = el('h3'), open = el('button', '', it.n), acts = el('div', 'acts');
   open.type = 'button'; open.addEventListener('click', () => openItem(it.id)); h.append(open);
   const act = (cls, text, f) => { const x = el('button', cls, text); x.type = 'button'; x.addEventListener('click', f); acts.append(x); return x; };
@@ -137,12 +45,23 @@ function card(it) {
   io.observe(host);
   return c;
 }
-function fill(grid, list) {
+/* most: how many to show first; the rest appear on request */
+function fill(grid, list, most = Infinity) {
   grid.querySelectorAll('.host').forEach(h => { io.unobserve(h); unmount(h); });
-  grid.replaceChildren(...list.map(card)); drawPicks();
+  const rest = list.length > most + 2 ? list.slice(most) : [];
+  grid.replaceChildren(...(rest.length ? list.slice(0, most) : list).map(card)); drawPicks();
+  if (grid.nextElementSibling?.matches('.more')) grid.nextElementSibling.remove();
+  if (!rest.length) return;
+  const m = el('div', 'more'), b = el('button', 'pill gray', `Show ${rest.length} more`); b.type = 'button'; m.append(b); grid.after(m);
+  b.addEventListener('click', () => { const cards = rest.map(card); grid.append(...cards); drawPicks(); m.remove(); cards[0].querySelector('h3 button').focus({ preventScroll: true, focusVisible: false }); });
 }
 
-function togglePick(id) { picks = picks.includes(id) ? picks.filter(x => x !== id) : [...picks, id]; save('lib-picks', picks); drawPicks(); }
+const setPicks = l => { picks = l; save('lib-picks', picks); drawPicks(); };
+function togglePick(id) {
+  const old = picks, off = picks.includes(id); setPicks(off ? picks.filter(x => x !== id) : [...picks, id]);
+  if (off) toast(`Removed “${BY.get(id).n}”`, ['Undo', () => setPicks(old)]);
+  else if (!load('lib-tip', false)) { save('lib-tip', true); toast('Saved. Pick a few more, then lay them out as one page from the bar below'); }
+}
 function drawPicks() {
   document.querySelectorAll('[data-pick]').forEach(b => { const on = picks.includes(b.dataset.pick); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', (on ? 'Remove from picks: ' : 'Add to picks: ') + BY.get(b.dataset.pick).n); });
   $('tray').hidden = !picks.length;
@@ -158,7 +77,7 @@ const copyPicks = () => copy(promptAll(picks.map(id => BY.get(id))), `${picks.le
 $('trayCopy').addEventListener('click', copyPicks);
 $('listCopy').addEventListener('click', copyPicks);
 $('trayList').addEventListener('click', () => $('listDlg').showModal());
-$('listClear').addEventListener('click', () => { picks = []; save('lib-picks', picks); drawPicks(); $('listDlg').close(); });
+$('listClear').addEventListener('click', () => { const old = picks; setPicks([]); $('listDlg').close(); toast('All cleared', ['Undo', () => setPicks(old)]); });
 
 const dHost = el('div', 'host'); $('dStage').append(dHost);
 const TABS = { ai: 'AI prompt', all: 'Full code', html: 'HTML', css: 'CSS', js: 'JS' };
@@ -168,7 +87,7 @@ function drawCode() {
   const keys = Object.keys(TABS).filter(k => k === 'ai' || (k === 'all' ? c.html : c[k]));
   if (!keys.includes(tab)) tab = 'ai';
   $('dTabs').replaceChildren(...keys.map(k => { const b = el('button', '', TABS[k]); b.type = 'button'; b.setAttribute('aria-pressed', k === tab); b.addEventListener('click', () => { tab = k; drawCode(); $('dTabs').querySelector('[aria-pressed=true]').focus(); }); return b; }));
-  $('dCode').textContent = textOf(tab);
+  $('dCode').textContent = textOf(tab); $('dCopy').textContent = tab === 'ai' ? 'Copy for AI' : tab === 'all' ? 'Copy code' : `Copy ${TABS[tab]}`;
 }
 const ACC = [['', 'Original'], ['#e0452b', 'Orange red'], ['#2f7d4f', 'Green'], ['#c2367a', 'Berry'], ['#b36b00', 'Amber']];
 const noAccent = it => !!it.code || !/var\(--link\)/.test(it.s);
@@ -179,7 +98,7 @@ function drawAccent() {
 }
 const again = force => { dHost.item = cur; if (force) forceUntil = performance.now() + 3000; mount(dHost, cur, { ...opt, big: 1, still: force ? false : paused }); drawCode(); };
 function show(it) {
-  cur = it; opt = {};
+  cur = it; opt = {}; $('dMake').href = 'make.html#add-' + it.id;
   $('dTerm').textContent = it.n === it.e ? CAT[it.c] : `${CAT[it.c]} · ${it.e}`; $('dName').textContent = it.n; $('dDesc').textContent = it.d;
   $('dStage').classList.toggle('tall', !!it.say);
   $('dSay').textContent = it.say ? `“${it.say}”` : ''; $('dSay').hidden = !it.say;
@@ -204,18 +123,20 @@ $('dNext').addEventListener('click', () => near(1));
 $('dPick').addEventListener('click', () => togglePick(cur.id));
 $('dReplay').addEventListener('click', () => again(true));
 $('dSpeed').addEventListener('input', e => { opt.speed = +e.target.value; $('dSpeedV').textContent = opt.speed + '×'; again(true); });
+$('dMake').addEventListener('click', () => $('dlg').close());
 $('dCopy').addEventListener('click', () => copy(textOf(tab), tab === 'ai' ? 'Copied. Paste it to your AI' : `${TABS[tab]} copied`));
 $('dlg').addEventListener('close', () => { unmount(dHost); cur = null; history.replaceState(null, '', location.pathname + location.search); });
 
+const MOST = 6;
 for (const [id, name, sub, cats] of GROUPS) {
-  const s = el('section', 'sec'), head = el('div', 'sec-head'), chips = el('div', 'chips cats'), grid = el('div', 'tool-grid');
+  const s = el('section', 'sec'), head = el('div', 'sec-head'), chips = el('div', 'chips cats'), grid = el('div', 'tool-grid'); let first;
   s.id = id; head.append(el('h2', '', name), el('p', '', sub));
   chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', name + ' categories');
   Object.entries(cats).forEach(([c, label], i) => {
     const list = LIB.filter(x => x.c === c), b = el('button', 'chip', label);
     b.type = 'button'; b.append(el('small', '', list.length)); b.setAttribute('aria-pressed', !i);
-    b.addEventListener('click', () => { chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fill(grid, list); });
-    chips.append(b); if (!i) fill(grid, list);
+    b.addEventListener('click', () => { chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fill(grid, list, MOST); });
+    chips.append(b); if (!i) first = list;
   });
   if (id === 'ux') {
     const ask = el('div', 'btns'), all = el('button', 'pill dark', 'Ask AI to check my site'), one = el('button', 'pill gray', 'Only this category');
@@ -224,18 +145,18 @@ for (const [id, name, sub, cats] of GROUPS) {
     one.addEventListener('click', () => { const at = [...chips.children].findIndex(x => x.getAttribute('aria-pressed') === 'true'), c = Object.keys(cats)[at]; copy(promptCheck([c]), `“${cats[c]}” checklist copied`); });
     ask.append(all, one); head.append(ask);
   }
-  s.append(head, chips, grid); $('groups').append(s);
+  s.append(head, chips, grid); $('groups').append(s); fill(grid, first, MOST);
 }
 
 function search(q) {
   query = q.trim().toLowerCase();
-  $('results').hidden = !query; $('groups').hidden = !!query;
+  $('results').hidden = !query; $('groups').hidden = !!query; $('hero').classList.toggle('finding', !!query);
   $('hints').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === q));
   if (!query) { fill($('resGrid'), []); return; }
   shown = find(query);
   $('resTitle').textContent = q.trim();
   $('resSub').textContent = shown.length ? `${shown.length} found` : 'Nothing found. Try another word, such as “heading”, “photo” or “waiting”.';
-  fill($('resGrid'), shown);
+  fill($('resGrid'), shown, 24);
 }
 let qT;
 $('q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => search(e.target.value), 140); });
@@ -243,6 +164,10 @@ $('q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => 
   const b = el('button', 'chip', w); b.type = 'button'; b.setAttribute('aria-pressed', false);
   b.addEventListener('click', () => { const v = $('q').value === w ? '' : w; $('q').value = v; search(v); }); $('hints').append(b);
 });
+/* Search from anywhere on the page */
+const goFind = () => { scrollTo({ top: 0, behavior: 'instant' }); $('q').focus({ preventScroll: true }); $('q').select(); };
+$('findBtn').addEventListener('click', goFind);
+$('q').addEventListener('keydown', e => { if (e.key === 'Escape' && $('q').value) { e.preventDefault(); $('q').value = ''; search(''); } if (e.key === 'Enter' && query) { if (matchMedia('(pointer: coarse)').matches) $('q').blur(); $('results').scrollIntoView({ block: 'start', behavior: RM.matches ? 'instant' : 'smooth' }); } });
 document.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => { if (query) { $('q').value = ''; search(''); } closeMenu(); }));
 
 const frogHost = $('frogHost').appendChild(el('div', 'host')); frogHost.style.cssText = 'position:absolute;inset:0';
@@ -286,7 +211,7 @@ document.addEventListener('click', e => {
   if (c) copy(c.dataset.copy, c.dataset.copy.startsWith('#') ? `${c.dataset.copy} copied` : `“${c.title}” icon copied`);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); $('q').focus(); }
+  if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); goFind(); }
   if ($('dlg').open && e.composedPath()[0] === document.activeElement && !/INPUT|PRE/.test(document.activeElement.tagName) && !document.activeElement.classList.contains('host')) { if (e.key === 'ArrowRight') near(1); if (e.key === 'ArrowLeft') near(-1); }
 });
 

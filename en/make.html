@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
-<link rel="stylesheet" href="../style.css?v=5381ee04">
-<link rel="stylesheet" href="../make.css?v=5381ee04">
+<link rel="stylesheet" href="../style.css?v=df59279c">
+<link rel="stylesheet" href="../make.css?v=df59279c">
 </head>
 <body class="making">
 <header class="nav">
@@ -40,32 +40,55 @@
 <main class="wrap mk" id="top">
   <div class="mk-head">
     <h1>Build a page</h1>
-    <p class="lead">What you see is what you copy.</p>
     <div class="seg" id="modes" role="group" aria-label="How to start">
       <button type="button" data-mode="new" aria-pressed="true">Start from parts</button>
       <button type="button" data-mode="mine" aria-pressed="false">Change my page</button>
     </div>
+    <div class="mk-past">
+      <button type="button" class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button type="button" class="icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    </div>
+    <div class="tray mk-out" id="out" hidden>
+      <button type="button" id="outFile">Download</button>
+      <button type="button" id="outCode">Copy code</button>
+      <button type="button" class="main" id="outAi">Copy for AI</button>
+    </div>
   </div>
 
-  <div class="mk-view seg" id="views" role="group" aria-label="Switch view">
-    <button type="button" data-view="edit" aria-pressed="true">Edit</button>
-    <button type="button" data-view="see" aria-pressed="false">See result</button>
-  </div>
+  <div class="mk-cols" id="cols" data-view="see" data-tab="add">
+    <div class="mk-view seg" id="views" role="group" aria-label="Switch view">
+      <button type="button" data-view="see" aria-pressed="true">Page</button>
+      <button type="button" data-view="add" aria-pressed="false">Add</button>
+      <button type="button" data-view="order" aria-pressed="false">Order</button>
+      <button type="button" data-view="look" aria-pressed="false">Colours</button>
+      <button type="button" data-view="edit" aria-pressed="false" hidden>Places to change</button>
+    </div>
 
-  <div class="mk-cols" id="cols" data-view="edit">
-    <div class="mk-side">
+    <div class="mk-side" id="side">
       <section class="card mk-box" id="newBox">
-        <h2>Choose a starting point</h2>
-        <div class="chips" id="starts"></div>
-        <div class="mk-line"><h2>Order of the page</h2><button type="button" class="chip undo" disabled>Undo</button></div>
-        <p class="mk-note" id="rowsHint">Drag parts to move them. Pull one sideways to put two side by side. You can drag in the preview too.</p>
-        <ol class="rows" id="rows"></ol>
-        <p class="mk-empty" id="rowsEmpty">No parts yet. Choose a starting point or add your own.</p>
-        <button type="button" class="pill gray mk-add" id="addBtn">+ Add a part</button>
-        <h2>Colours of the page</h2>
-        <div class="pals" id="pals" role="group" aria-label="Colours of the page"></div>
-        <label class="mk-field" id="easeBox"><span>Timing of entrance motion</span><select id="easeSel"></select></label>
-        <label class="mk-field"><span>Tell your AI about yourself (optional)</span><textarea id="about" rows="3" placeholder="For example: I run a pottery school called Little Island Studio. Classes are on weekends."></textarea></label>
+        <div data-tabbox="add">
+          <div class="mk-spot" id="spotBar" hidden><span id="spotText"></span><button type="button" class="chip" id="spotNo">Cancel</button></div>
+          <div id="startBox"><h2>Choose a starting point</h2>
+          <div class="chips" id="starts"></div>
+          <h2>Then add parts one by one</h2></div>
+          <p class="mk-note" id="addHint">Drag one onto the page, or click it.</p>
+          <input type="search" class="mk-search" id="partQ" placeholder="Find a part, such as photo or button" aria-label="Find a part" autocomplete="off">
+          <select id="partCat" aria-label="Categories"></select>
+          <p class="mk-note mk-count" id="partN" role="status"></p>
+          <ul class="ths" id="partList"></ul>
+        </div>
+        <div data-tabbox="order">
+          <p class="mk-note" id="rowsHint">Drag cards to reorder, or pull one sideways to pair it. Click a card for its settings.</p>
+          <ol class="rows" id="rows"></ol>
+          <p class="mk-empty" id="rowsEmpty">No parts yet. Choose a starting point or add your own.</p>
+          <button type="button" class="pill gray mk-add" id="addBtn">+ Add a part</button>
+        </div>
+        <div data-tabbox="look">
+          <h2>Colours of the page</h2>
+          <div class="pals" id="pals" role="group" aria-label="Colours of the page"></div>
+          <label class="mk-field" id="easeBox"><span>Timing of entrance motion</span><select id="easeSel"></select></label>
+          <label class="mk-field"><span>Tell your AI about yourself (optional)</span><textarea id="about" rows="4" placeholder="For example: I run a pottery school called Little Island Studio. Classes are on weekends."></textarea></label>
+        </div>
       </section>
 
       <section class="card mk-box" id="mineBox" hidden>
@@ -78,7 +101,7 @@
           <input type="file" id="file" accept=".html,.htm,text/html" hidden>
         </div>
         <div id="changeBox" hidden>
-          <div class="mk-line"><h2>Places to change</h2><button type="button" class="chip undo" disabled>Undo</button></div>
+          <h2>Places to change</h2>
           <p class="mk-note" id="pickHint">Click a place on the page you want to change.</p>
           <select id="places" aria-label="Choose a place from the list"></select>
           <div class="mk-target" id="target" hidden>
@@ -102,22 +125,19 @@
           <button type="button" data-size="wide" aria-pressed="true">Computer</button>
           <button type="button" data-size="phone" aria-pressed="false">Phone</button>
         </div>
-        <div class="seg" id="pickMode" role="group" aria-label="What clicking does" hidden>
-          <button type="button" data-pickmode="pick" aria-pressed="true">Choose</button>
+        <div class="seg" id="pickMode" role="group" aria-label="What clicking does">
+          <button type="button" data-pickmode="pick" aria-pressed="true">Arrange</button>
           <button type="button" data-pickmode="try" aria-pressed="false">Try it</button>
         </div>
         <button type="button" class="chip" id="again">Play again</button>
       </div>
-      <div class="mk-frame" id="frameBox"><iframe id="frame" title="Page preview" sandbox="allow-scripts allow-forms"></iframe></div>
+      <div class="mk-frame" id="frameBox">
+        <div class="mk-tip" id="tip" hidden><span id="tipText">Grab any block and drag it. Click to select it, then click its text to edit.</span><button type="button" id="tipNo">Got it</button></div>
+      </div>
     </div>
   </div>
 </main>
 
-<div class="tray mk-out" id="out" hidden>
-  <button type="button" id="outFile">Download</button>
-  <button type="button" id="outCode">Copy code</button>
-  <button type="button" class="main" id="outAi">Copy for AI</button>
-</div>
 <div class="toast" id="toast" role="status"></div>
 <p class="sr" id="say" role="status"></p>
 
@@ -128,16 +148,18 @@
     <input type="search" class="mk-search" id="addQ" placeholder="Find a part, such as photo or button" aria-label="Find a part" autocomplete="off">
     <div class="chips" id="addCats" role="group" aria-label="Categories"></div>
     <p class="mk-note mk-count" id="addN" role="status"></p>
-    <ul class="mk-list" id="addList"></ul>
+    <ul class="ths" id="addList"></ul>
   </div>
 </dialog>
 
-<script src="items-ux.js?v=5381ee04"></script>
-<script src="items-motion.js?v=5381ee04"></script>
-<script src="items-transition.js?v=5381ee04"></script>
-<script src="items-layout.js?v=5381ee04"></script>
-<script src="items-assets.js?v=5381ee04"></script>
-<script src="base.js?v=5381ee04"></script>
-<script src="make.js?v=5381ee04"></script>
+<script src="items-ux.js?v=df59279c"></script>
+<script src="items-motion.js?v=df59279c"></script>
+<script src="items-transition.js?v=df59279c"></script>
+<script src="items-layout.js?v=df59279c"></script>
+<script src="items-assets.js?v=df59279c"></script>
+<script src="base.js?v=df59279c"></script>
+<script src="stage.js?v=df59279c"></script>
+<script src="arrange.js?v=df59279c"></script>
+<script src="make.js?v=df59279c"></script>
 </body>
 </html>
