@@ -190,6 +190,9 @@ dark.addEventListener('change', drawTheme); drawTheme();
 
 function closeMenu() { $('mainNav').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', false); }
 $('menuBtn').addEventListener('click', () => $('menuBtn').setAttribute('aria-expanded', $('mainNav').classList.toggle('open')));
+/* 選單打開時，點旁邊或按 Esc 就收起來 */
+document.addEventListener('pointerdown', e => { if ($('mainNav').classList.contains('open') && !e.target.closest('.nav')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('mainNav').classList.contains('open')) { closeMenu(); $('menuBtn').focus(); } });
 document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
   d.addEventListener('close', () => document.body.append($('toast')));

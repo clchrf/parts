@@ -17,6 +17,21 @@ const BASE = `:host{color:var(--ink);font:17px/1.55 var(--font);overflow:hidden}
 .__sp{height:75cqh;display:grid;place-items:center;color:var(--ink-3);font-size:15px}
 :focus-visible{outline:3px solid var(--link);outline-offset:2px}`;
 const scrollers = new Set();
+/* 手機沒有滑鼠：滑過才有反應的零件，自己輪流示範；手指一碰就停，換你玩 */
+const NO_MOUSE = matchMedia('(hover: none)');
+function showHover(host, it, root) {
+  if (it.w || it.toggle) return;
+  const names = [...new Set([...it.s.matchAll(/([.\w-]+):hover/g)].map(m => m[1]))].filter(q => q !== 'html');
+  const all = names.map(q => root.querySelector(q)).filter(Boolean), zone = /pointermove/.test(String(it.j)) && ['magnetic', 'tilt', 'spotlight'].includes(it.id) && root.querySelector('.' + it.id);
+  if (!all.length && !zone) return;
+  let n = 0;
+  const step = zone ? () => {
+    const b = zone.getBoundingClientRect(), a = n++ / 9;
+    zone.dispatchEvent(new PointerEvent('pointermove', { clientX: b.left + b.width * (.5 + .4 * Math.cos(a)), clientY: b.top + b.height * (.5 + .4 * Math.sin(a * 1.4)) }));
+  } : () => { n++; all.forEach(e => e.classList.toggle('__hv', n % 2 === 1)); };
+  host.demo = setInterval(step, zone ? 70 : 1500);
+  root.querySelector('.__s').addEventListener('pointerdown', () => { clearInterval(host.demo); all.forEach(e => e.classList.remove('__hv')); }, { passive: true });
+}
 
 function mount(host, it, o = {}) {
   unmount(host);
@@ -24,6 +39,7 @@ function mount(host, it, o = {}) {
   const still = o.still ?? paused;
   const no = (o.bad ?? host.bad) && it.bad, js = no ? no.j === 1 ? it.j : no.j : it.j;   /* 「沒做」的對照版 */
   let css = tune(it.s + (no?.s ? '\n' + no.s : ''), o.speed).replace(/photo-(\d)\.svg/g, 'img/photo-$1.svg');
+  if (NO_MOUSE.matches) css = css.replace(/:hover/g, ':is(:hover, .__hv)');
   let html = (no?.h ?? it.h).replace(/photo-(\d)\.svg/g, 'img/photo-$1.svg');
   if (it.tile) {
     html = html.replace('你的內容', o.frog ? FROG : '<img src="img/frog.svg" alt="" width="66">');
@@ -52,10 +68,11 @@ function mount(host, it, o = {}) {
     if (still) rAF(() => { sc.scrollTop = (sc.scrollHeight - sc.clientHeight) * (it.bare ? 0 : .5); }); else { scrollers.add(s); startCrawl(); }
     host.scroller = s;
   }
+  if (!still && NO_MOUSE.matches) showHover(host, it, root);
   if (it.toggle && !still) host.timer = setTimeout(() => poke(host), 650);
 }
 function unmount(host) {
-  clearTimeout(host.timer);
+  clearTimeout(host.timer); clearInterval(host.demo);
   if (host.scroller) { scrollers.delete(host.scroller); host.scroller = null; }
   if (host.shadowRoot) host.shadowRoot.innerHTML = '';
   host.on = null;

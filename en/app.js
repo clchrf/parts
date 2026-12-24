@@ -1,5 +1,6 @@
 {
 'use strict';
+const phone = matchMedia('(max-width: 640px)');
 let cur = null, tab = 'ai', opt = {}, order = ORDER, query = '', shown = [];
 let picks = loadPicks();
 /* Keep saved parts the same across open tabs */
@@ -42,18 +43,24 @@ function card(it) {
   if (it.say) b.append(el('p', 'say', `“${it.say}”`));
   b.append(el('p', '', it.d), acts);
   c.append(st, b);
+  /* On phones the whole small card can be tapped */
+  c.addEventListener('click', e => { if (phone.matches && c.parentElement.classList.contains('mini') && !e.target.closest('button')) openItem(it.id); });
   io.observe(host);
   return c;
 }
+/* On phones, a sideways row of large cards is “a first look”; two columns of small cards (mini) is “see all” */
+const MOST = 6;
+const gridSize = new ResizeObserver(es => es.forEach(e => { const w = e.target.querySelector('.stage')?.clientWidth; if (w) e.target.style.setProperty('--thumb', w / 360); }));
 /* most: how many to show first; the rest appear on request */
 function fill(grid, list, most = Infinity) {
   grid.querySelectorAll('.host').forEach(h => { io.unobserve(h); unmount(h); });
+  grid.classList.toggle('mini', most !== MOST); grid.scrollLeft = 0; gridSize.observe(grid);
   const rest = list.length > most + 2 ? list.slice(most) : [];
   grid.replaceChildren(...(rest.length ? list.slice(0, most) : list).map(card)); drawPicks();
   if (grid.nextElementSibling?.matches('.more')) grid.nextElementSibling.remove();
   if (!rest.length) return;
-  const m = el('div', 'more'), b = el('button', 'pill gray', `Show ${rest.length} more`); b.type = 'button'; m.append(b); grid.after(m);
-  b.addEventListener('click', () => { const cards = rest.map(card); grid.append(...cards); drawPicks(); m.remove(); cards[0].querySelector('h3 button').focus({ preventScroll: true, focusVisible: false }); });
+  const m = el('div', 'more'), b = el('button', 'pill gray', phone.matches && most === MOST ? `See all ${list.length}` : `Show ${rest.length} more`); b.type = 'button'; m.append(b); grid.after(m);
+  b.addEventListener('click', () => { const cards = rest.map(card); grid.classList.add('mini'); grid.append(...cards); drawPicks(); m.remove(); (phone.matches ? grid : cards[0]).querySelector('h3 button').focus({ preventScroll: true, focusVisible: false }); });
 }
 
 const setPicks = l => { picks = l; save('lib-picks', picks); drawPicks(); };
@@ -104,7 +111,7 @@ function show(it) {
   $('dSay').textContent = it.say ? `“${it.say}”` : ''; $('dSay').hidden = !it.say;
   $('dDoBox').hidden = !it.do; $('dDo').replaceChildren(...(it.do || []).map(t => el('li', '', t)));
   $('dVs').replaceChildren(...(it.bad ? [compare(false, bad => { opt.bad = bad; again(); }, it.n)] : []));
-  $('dSupport').textContent = it.b || '';
+  $('dSupport').textContent = [it.b, NO_MOUSE.matches && it.c === 'hover' ? 'Phones have no mouse, so on a phone people need to tap to see this effect.' : ''].filter(Boolean).join(' ');
   $('dSpeedBox').hidden = !!(it.noTune || it.code || it.say) || tune(it.s, 2) === it.s;
   $('dSpeed').value = 1; $('dSpeedV').textContent = '1×';
   $('dReplay').hidden = !(it.once || it.toggle || it.w || it.loop) || !!it.pal;
@@ -113,21 +120,26 @@ function show(it) {
 function openItem(id, list) {
   order = list || (query ? shown : ORDER.filter(x => x.c === BY.get(id).c));
   show(BY.get(id));
+  const wasOpen = $('dlg').open || location.hash === '#i-' + id;
   if (!$('dlg').open) $('dlg').showModal();
   $('dlg').firstElementChild.scrollTop = 0;
-  history.replaceState(null, '', '#i-' + id);
+  if (wasOpen) history.replaceState(history.state, '', '#i-' + id); else history.pushState({ item: 1 }, '', '#i-' + id);
 }
+/* On phones, Back closes the details instead of leaving the site */
+let going = false;
+addEventListener('popstate', () => { if ($('dlg').open && !location.hash.startsWith('#i-')) $('dlg').close(); });
 const near = d => { const i = order.indexOf(cur); openItem(order[(i + d + order.length) % order.length].id, order); };
 $('dPrev').addEventListener('click', () => near(-1));
 $('dNext').addEventListener('click', () => near(1));
 $('dPick').addEventListener('click', () => togglePick(cur.id));
 $('dReplay').addEventListener('click', () => again(true));
 $('dSpeed').addEventListener('input', e => { opt.speed = +e.target.value; $('dSpeedV').textContent = opt.speed + '×'; again(true); });
-$('dMake').addEventListener('click', () => $('dlg').close());
+$('dMake').addEventListener('click', () => { going = true; $('dlg').close(); });
 $('dCopy').addEventListener('click', () => copy(textOf(tab), tab === 'ai' ? 'Copied. Paste it to your AI' : `${TABS[tab]} copied`));
-$('dlg').addEventListener('close', () => { unmount(dHost); cur = null; history.replaceState(null, '', location.pathname + location.search); });
+$('dlg').addEventListener('close', () => { unmount(dHost); cur = null;
+  if (location.hash.startsWith('#i-')) { if (history.state?.item && !going) history.back(); else history.replaceState(null, '', location.pathname + location.search); }
+  going = false; });
 
-const MOST = 6;
 for (const [id, name, sub, cats] of GROUPS) {
   const s = el('section', 'sec'), head = el('div', 'sec-head'), chips = el('div', 'chips cats'), grid = el('div', 'tool-grid'); let first;
   s.id = id; head.append(el('h2', '', name), el('p', '', sub));
@@ -135,7 +147,7 @@ for (const [id, name, sub, cats] of GROUPS) {
   Object.entries(cats).forEach(([c, label], i) => {
     const list = LIB.filter(x => x.c === c), b = el('button', 'chip', label);
     b.type = 'button'; b.append(el('small', '', list.length)); b.setAttribute('aria-pressed', !i);
-    b.addEventListener('click', () => { chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fill(grid, list, MOST); });
+    b.addEventListener('click', () => { chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fill(grid, list, MOST); chips.scrollTo({ left: b.offsetLeft - chips.offsetLeft - (chips.clientWidth - b.offsetWidth) / 2, behavior: RM.matches ? 'instant' : 'smooth' }); });
     chips.append(b); if (!i) first = list;
   });
   if (id === 'ux') {
@@ -186,6 +198,9 @@ function frogDo(id, user) {
 frogDo('spring-pop');
 $('luckyBtn').addEventListener('click', () => openItem(ORDER[Math.floor(Math.random() * ORDER.length)].id, ORDER));
 
+/* There is no room at the top on phones, so Pause goes in the menu */
+const placePause = () => { if (phone.matches) $('mainNav').append($('pauseBtn')); else $('langBtn').before($('pauseBtn')); };
+phone.addEventListener('change', placePause); placePause();
 function drawPause() { $('pauseBtn').setAttribute('aria-pressed', paused); const t = paused ? 'Play motion' : 'Pause motion'; $('pauseBtn').innerHTML = `${paused ? I.play : I.pause}<span>${t}</span>`; $('pauseBtn').setAttribute('aria-label', t); $('pauseBtn').title = t; }
 function setPaused(v) {
   paused = v; drawPause();

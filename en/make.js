@@ -191,10 +191,13 @@ ${pageOf(s)}
 \`\`\``;
 }
 
-let mine = { src: '', list: [], ...(() => { try { return JSON.parse(sessionStorage.getItem('mk-mine')) } catch { return null } })() };
-const WAYS = ['on', 'below', 'above', 'replace', 'ask'];
+let mine = { src: '', list: [], ops: [], k: 0, ...(() => { try { return JSON.parse(sessionStorage.getItem('mk-mine')) } catch { return null } })() };
+const WAYS = ['on', 'below', 'above', 'in', 'replace', 'ask'];
 let mode = 'new', picking = true, at = -1, warn = [];
-mine.src = str(mine.src); mine.list = (Array.isArray(mine.list) ? mine.list : []).filter(c => c && BY.has(c.id) && Number.isInteger(c.n) && WAYS.includes(c.how));
+/* Ids: a number is the nth element of the original page, a… is a part added later, -1 is the whole page */
+const isId = n => Number.isInteger(n) || /^a\d+$/.test(n), goodTo = to => (Array.isArray(to) ? to : []).filter(x => Array.isArray(x) && isId(x[0]) && ['below', 'above', 'in'].includes(x[1])).slice(0, 3);
+mine.src = str(mine.src); mine.list = (Array.isArray(mine.list) ? mine.list : []).filter(c => c && BY.has(c.id) && isId(c.n) && WAYS.includes(c.how)).map((c, i) => ({ ...c, k: c.k || i + 1, w: words(c.w), to: goodTo(c.to) }));
+mine.ops = (Array.isArray(mine.ops) ? mine.ops : []).filter(o => o && isId(o.n) && ['text', 'move', 'cut'].includes(o.do)); mine.k = Math.max(0, ...mine.list.map(c => c.k), ...mine.ops.map(o => o.k || 0));
 const DRESS = ['typewriter', 'char-rise', 'text-flow', 'text-shine', 'draw-line', 'scramble', 'text-fill', 'glitch', 'btn-sweep', 'link-line', 'btn-press', 'btn-ripple', 'btn-shine', 'border-spin', 'st-submit', 'sc-words', 'ty-dropcap', 'ty-quote', 'sh-bubble', 'sh-tape'];
 const VOID = /^(IMG|INPUT|BR|HR|VIDEO|IFRAME|SELECT|TEXTAREA|CANVAS|PICTURE|SVG)$/i;
 /* Keep noscript as a comment so its content does not spill onto the page; it is put back on output */
@@ -207,7 +210,7 @@ const labelOf = e => { const t = TAGS[e.localName] || 'Section', head = /^(heade
 const nameIn = (all, e) => { const l = labelOf(e), same = all.filter(x => x.localName === e.localName && labelOf(x) === l); return same.length > 1 ? `${l} (no. ${same.indexOf(e) + 1})` : l; };
 function selOf(e) {
   const d = e.ownerDocument, one = s => { try { return d.querySelectorAll(s).length === 1; } catch { return false; } };
-  if (e === d.body) return 'body';
+  if (!e || e === d.body) return 'body';
   if (e.id && one('#' + CSS.escape(e.id))) return '#' + CSS.escape(e.id);
   if (one(`body ${e.localName}`)) return e.localName;
   for (const c of e.classList) { const s = `${e.localName}.${CSS.escape(c)}`; if (one(s)) return s; }
@@ -236,13 +239,14 @@ function waysOf(it, e) {
   if (TOP.includes(it.id)) return ['ask'];
   return [...(['hover', 'text'].includes(it.c) ? ['ask'] : []), ...add, ...swap, 'ask'].filter((x, i, a) => a.indexOf(x) === i);
 }
-const WAY = { on: 'Use it here', below: 'Add below it', above: 'Add above it', replace: 'Replace it', ask: 'Ask AI to change it this way' };
+const WAY = { in: 'Put inside', on: 'Use it here', below: 'Add below it', above: 'Add above it', replace: 'Replace it', ask: 'Ask AI to change it this way' };
 /* These two are effects on top of a button, so its own colour and size stay */
 const OVER = ['btn-ripple', 'btn-shine'];
 const dressCss = it => OVER.includes(it.id) ? cssOf(it).replace(new RegExp(`(\\.${it.id} \\{)[^}]*`), '$1 position: relative; overflow: hidden ') : ['text', 'type', 'scroll'].includes(it.c) ? cssOf(it).replace(new RegExp(`(\\.${it.id} \\{)([^}]*)`), (m, a, b) => a + b.replace(/\s*font-size:[^;}]*;?/, '')) : cssOf(it);
 /* When the original photo is used, the small sample size grows to fit a real photo */
 const photoCss = it => cssOf(it).replace(/width: (\d+)px; height: (\d+)px/, 'width: min(100%, 360px); height: auto; aspect-ratio: $1 / $2');
 const cssFor = c => { const it = BY.get(c.id); return c.how !== 'on' ? cssOf(it) : DRESS.includes(c.id) ? dressCss(it) : it.c === 'photo' ? photoCss(it) : cssOf(it); };
+const ROW_CSS = '/* Newly added block: spacing and centring */\n.part-block { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: clamp(40px, 7vw, 84px) max(20px, (100% - 1080px) / 2) }';
 const HELP_BG = '/* Background behind the content */\n.has-back { position: relative; isolation: isolate }\n.has-back > .back { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; border-radius: inherit }';
 function sharedFor(list) {
   const its = [...new Set(list.map(c => BY.get(c.id)))].filter(it => !it.code), on = new Set(list.filter(c => c.how === 'on').map(c => c.id)), moving = its.filter(moves);
@@ -251,15 +255,16 @@ function sharedFor(list) {
 }
 /* Use one part at one place and return what that place becomes. Shared by the preview and the AI request */
 function put(d, c, e, pick) {
-  const it = BY.get(c.id), t = d.createElement('template'); t.innerHTML = partOf(it).html;
+  const it = BY.get(c.id), t = d.createElement('template'); t.innerHTML = withWords(partOf(it).html, { w: c.w || {} }, pick);
+  /* Some parts have more than one element; wrap them so they move together */
+  if (t.content.children.length > 1 && c.how !== 'on') { const box = d.createElement('div'); box.append(...t.content.childNodes); t.content.append(box); }
   const root = t.content.firstElementChild, k = kindOf(it);
   if (c.how === 'on' && k === 'move') e.classList.add('play-in', it.id);
   else if (c.how === 'on' && k === 'bg') { root.classList.add('back'); root.setAttribute('aria-hidden', 'true'); e.classList.add('has-back'); e.prepend(root); }
   else if (c.how === 'on' && it.c === 'photo') {
     const img = root.matches('img') ? root : root.querySelector('img');
     for (const a of e.attributes) if (a.name === 'class') img.classList.add(...e.classList); else if (!/^(style|width|height|data-mk)$/.test(a.name)) img.setAttribute(a.name, a.value);
-    if (pick) root.setAttribute('data-mk', c.n);
-    e.replaceWith(root); return root;
+        e.replaceWith(root); return root;
   } else if (c.how === 'on') {
     if (!onlyClass(it)) {
       const words = e.textContent.replace(/\s+/g, ' ').trim(), w = d.createTreeWalker(root, 4); let n; while ((n = w.nextNode())) if (n.data.trim()) { n.data = words; break; }
@@ -268,76 +273,182 @@ function put(d, c, e, pick) {
     }
     e.classList.add(...root.classList);
   } else if (c.how === 'replace') { if (/^(li|td|th)$/.test(e.localName)) e.replaceChildren(t.content); else { e.replaceWith(t.content); return root; } }
+  else if (c.how === 'in') { e.append(t.content); return root; }
   else {
     const up = c.how === 'above', box = tight(e);
     if (!box && /^(td|th)$/.test(e.localName)) e[up ? 'prepend' : 'append'](t.content);
-    else if (!box && e.localName === 'li') { const li = d.createElement('li'); li.append(t.content); e[up ? 'before' : 'after'](li); }
+    else if (!box && e.localName === 'li') { const li = d.createElement('li'); li.append(t.content); e[up ? 'before' : 'after'](li); return li; }
     else (box || (CELLS.test(e.localName) && e.closest('table,select,dl,details,picture,video')) || e)[up ? 'before' : 'after'](t.content);
+    return root;
   }
   return e;
 }
-const inside = (all, c, n) => !!all[c.n] && !!all[n] && all[c.n].contains(all[n]);
-function tidy() {
-  const all = spots(parse(mine.src)), n = mine.list.length;
-  for (const c of mine.list.filter(c => c.how === 'replace')) if (mine.list.includes(c)) mine.list = mine.list.filter(x => x === c || !inside(all, c, x.n));
-  if (n > mine.list.length) toast(`This place was replaced, so ${n - mine.list.length} earlier changes inside it were removed`);
+/* Read the original page once and compare against it */
+let origOf = null, curOf = null;
+const orig = () => { if (origOf?.src !== mine.src) { const d = parse(mine.src), all = spots(d); origOf = { src: mine.src, d, all, at: new Map(all.map((e, i) => [e, i])) }; } return origOf; };
+/* What the page looks like now */
+const cur = () => { const key = mine.src.length + JSON.stringify([mine.list, mine.ops]); if (curOf?.key !== key || curOf.src !== mine.src) curOf = { key, src: mine.src, ...applyMine(true) }; return curOf; };
+const partAt = n => typeof n === 'string' ? mine.list.find(c => 'a' + c.k === n) : mine.list.find(c => c.n === n && c.how === 'replace');
+const nameAt = n => { const p = partAt(n); return p ? `the new “${BY.get(p.id).n}”` : n === -1 ? 'The whole page' : orig().all[n] ? nameIn(orig().all, orig().all[n]) : ''; };
+/* When something is removed or replaced, drop the changes inside it too */
+function tidy(n) {
+  const e = cur().el.get(n), into = x => x !== n && e && cur().el.get(x) && e.contains(cur().el.get(x)), was = mine.list.length;
+  mine.list = mine.list.filter(c => !((['on', 'ask', 'replace'].includes(c.how) && (into(c.n) || (c.n === n && c.how !== 'replace'))) || into('a' + c.k)));
+  mine.ops = mine.ops.filter(o => o.do === 'move' || !(into(o.n) || (o.n === n && o.do === 'text')));
+  return was - mine.list.length;
 }
+/* Put edited text back into its original tags, keeping links and bold */
+function writeIn(d, el, e, tree) {
+  const used = new Set(), make = list => (Array.isArray(list) ? list : []).flatMap(x => {
+    if (x === 0) return [d.createElement('br')]; if (typeof x === 'string') return [x]; if (!Array.isArray(x)) return [];
+    let k = el.get(x[0]); if (!k || !e.contains(k) || k === e) return make(x.slice(1)); if (used.has(k)) k = k.cloneNode(false); used.add(k);
+    if (k.localName === 'svg' || VOID.test(k.localName) || !(k.textContent.trim() || x.length > 1)) return [k]; const inner = make(x.slice(1)); k.replaceChildren(...inner); return [k];
+  });
+  const kids = make(tree); e.replaceChildren(...kids);
+}
+/* If tags had whitespace between them, keep some after a move so buttons side by side do not stick together */
+const isRow = (p, me) => /^(body|main)$/.test(p.localName) || [...p.children].some(x => x !== me && /^(section|header|footer)$/.test(x.localName));
+const airy = e => { const p = e.parentNode; if (![...p.childNodes].some(n => n.nodeType === 3 && !n.data.trim())) return; if (e.previousSibling?.nodeType === 1) e.before('\n'); if (e.nextSibling?.nodeType === 1) e.after('\n'); };
 function applyMine(pick) {
-  const d = parse(mine.src), all = spots(d);
-  if (pick) { all.forEach((e, i) => e.setAttribute('data-mk', i)); d.body.setAttribute('data-mk', -1); }
-  /* Looks first, then motion and background, then parts above and below, and replacing last, so nothing overwrites another */
-  const step = c => { const k = kindOf(BY.get(c.id)); return c.how === 'replace' ? 4 : c.how !== 'on' ? 3 : k === 'bg' ? 2 : k === 'move' ? 1 : 0; };
-  const jobs = mine.list.filter(c => all[c.n] && c.how !== 'ask').sort((a, b) => step(a) - step(b)).map(c => [c]);
-  jobs.forEach(([c]) => { all[c.n] = put(d, c, all[c.n], pick); });
-  const its = [...new Set(jobs.map(([c]) => c.id))];
+  const d = parse(mine.src), all = spots(d), el = new Map([[-1, d.body]]); all.forEach((e, i) => { el.set(i, e); if (pick) e.setAttribute('data-mk', i); }); if (pick) d.body.setAttribute('data-mk', -1);
+  const has = e => e && d.body.contains(e), mark = (n, e) => { el.set(n, e); if (pick) e.setAttribute('data-mk', n); }, used = [], inTurn = (a, b) => a.k - b.k;
+  mine.ops.filter(o => o.do === 'text' && has(el.get(o.n))).sort(inTurn).forEach(o => writeIn(d, el, el.get(o.n), o.tree));
+  /* Change looks first, then add motion and backgrounds, then add, move and remove in order, so nothing overwrites anything else */
+  const step = c => { const k = kindOf(BY.get(c.id)); return k === 'bg' ? 2 : k === 'move' ? 1 : 0; };
+  mine.list.filter(c => c.how === 'on' && has(el.get(c.n))).sort((a, b) => step(a) - step(b) || inTurn(a, b)).forEach(c => { mark(c.n, put(d, c, el.get(c.n), pick)); used.push(c); });
+  [...mine.list.filter(c => !['on', 'ask'].includes(c.how)), ...mine.ops.filter(o => o.do !== 'text')].sort(inTurn).forEach(o => {
+    const e = el.get(o.n);
+    if (o.do === 'cut') { if (has(e) && e !== d.body) e.remove(); return; }
+    if (o.do === 'move') {
+      if (!has(e) || e === d.body) return; const to = goodTo(o.to).find(([r]) => has(el.get(r)) && !e.contains(el.get(r))); if (!to) return;
+      const r = el.get(to[0]); if (to[1] !== 'in' && r === d.body) return; if (to[1] === 'in') r.append(e); else r[to[1] === 'above' ? 'before' : 'after'](e); airy(e); return;
+    }
+    if (o.how === 'replace') { if (has(e) && e !== d.body) { mark(o.n, put(d, o, e, pick)); used.push(o); } return; }
+    const to = [[o.n, o.how], ...(o.to || [])].find(([r, how]) => has(el.get(r)) && (how === 'in' || r !== -1)); if (!to) return;
+    let e2 = put(d, { ...o, how: to[1] }, el.get(to[0]), pick);
+    /* Parts placed between whole blocks also get spacing and centring */
+    if (!WIDE.includes(o.id) && !TOP.includes(o.id) && isRow(e2.parentElement, e2)) { const w = d.createElement('section'); w.className = 'part-block'; e2.replaceWith(w); w.append(e2); e2 = w; }
+    mark('a' + o.k, e2); used.push(o);
+  });
+  const its = [...new Set(used.map(c => c.id))];
   if (its.length) {
-    const list = jobs.map(([c]) => c), css = [sharedFor(list), ...its.map(id => `/* ${BY.get(id).n} */\n${cssFor(list.find(c => c.id === id))}`)].filter(Boolean).join('\n\n');
+    const css = [sharedFor(used), d.querySelector('.part-block') && ROW_CSS, ...its.map(id => `/* ${BY.get(id).n} */\n${cssFor(used.find(c => c.id === id))}`)].filter(Boolean).join('\n\n');
     const st = d.createElement('style'); st.textContent = `\n${css}\n`; d.head.append(st);
-    const js = [...its.map(id => scriptsOf(BY.get(id), list.filter(c => c.id === id).length)), list.some(c => BY.get(c.id).tile) && PLAY_JS].filter(Boolean).join('\n\n');
+    const js = [...its.map(id => scriptsOf(BY.get(id), used.filter(c => c.id === id).length)), used.some(c => BY.get(c.id).tile) && PLAY_JS].filter(Boolean).join('\n\n');
     if (js && !pick) { const sc = d.createElement('script'); sc.textContent = `\n${js}\n`; d.body.append(sc); }
   }
-  return d;
+  return { d, el };
 }
 const htmlOf = d => (d.doctype || !/<html[\s>]/i.test(mine.src) ? `${d.doctype ? new XMLSerializer().serializeToString(d.doctype) : '<!DOCTYPE html>'}\n` : '') + d.documentElement.outerHTML.replace(/<!--ns:([^>]*)-->/g, (m, x) => decodeURIComponent(x));
 const fence = t => '`'.repeat(Math.max(3, ...(t.match(/`+/g) || []).map(x => x.length + 1)));
-const placeOf = (c, d = parse(mine.src)) => { const all = spots(d), e = all[c.n]; return e ? { e, name: nameIn(all, e), sel: selOf(e), open: snip(e.cloneNode(false).outerHTML.replace(/<\/[^>]+>$/, ''), 160) } : null; };
+const placeOf = c => { const { all } = orig(), e = all[c.n]; return e ? { e, name: nameIn(all, e), sel: selOf(e), open: snip(e.cloneNode(false).outerHTML.replace(/<\/[^>]+>$/, ''), 160) } : null; };
 const DO = {
   move: 'Make this place move in this way. Adding the class is enough. Do not change its layout or size.', bg: 'Put this behind the place as a background. The text in front must stay easy to read.', photo: 'Keep the original photo and change only how it is shown.', dress: 'Keep the original words and change only the look.',
-  below: 'Add this below it and keep what is there. Use content that fits my page.', above: 'Add this above it and keep what is there. Use content that fits my page.', replace: 'Replace it with this, but bring over the original text, links and photos.', ask: 'Change this place in this way, matching the current look of my page.'
+  below: 'Add this below it and keep what is there. Use content that fits my page.', above: 'Add this above it and keep what is there. Use content that fits my page.', replace: 'Replace it with this, but bring over the original text, links and photos.', ask: 'Change this place in this way, matching the current look of my page.', in: 'Put it inside. Swap its content for what my page needs.'
 };
 const doOf = c => { const it = BY.get(c.id), k = kindOf(it); return k === 'color' ? COLOR_NOTE : k === 'ease' ? EASE_NOTE : c.how === 'on' ? DO[k === 'move' ? 'move' : k === 'bg' ? 'bg' : it.c === 'photo' ? 'photo' : 'dress'] : DO[c.how]; };
 const hasCsp = d => !!d.querySelector('meta[http-equiv="Content-Security-Policy" i]');
+const idIn = e => e?.dataset?.mk == null ? null : /^-?\d+$/.test(e.dataset.mk) ? +e.dataset.mk : e.dataset.mk, idKids = p => [...p.children].map(idIn).filter(x => x != null);
+/* What it sits next to now */
+function besideOf(e) {
+  let p = e.previousElementSibling, n = e.nextElementSibling; while (p && idIn(p) == null) p = p.previousElementSibling; while (n && idIn(n) == null) n = n.nextElementSibling;
+  return p ? { id: idIn(p), how: 'below' } : n ? { id: idIn(n), how: 'above' } : { id: idIn(e.parentElement) ?? -1, how: 'in' };
+}
+function hasMoved(n) {
+  const { all, at, d } = orig(), { el } = cur(), e = el.get(n), p0 = all[n]?.parentElement; if (!p0 || !e?.parentElement) return false;
+  const was = p0 === d.body ? -1 : at.get(p0); if (idIn(e.parentElement) !== was) return true;
+  const a = [...p0.children].map(x => at.get(x)).filter(x => x != null && el.get(x)?.parentElement === e.parentElement), b = idKids(e.parentElement).filter(x => a.includes(x));
+  return a[a.indexOf(n) - 1] !== b[b.indexOf(n) - 1];
+}
+function textNow(n) {
+  const { all, at } = orig(), e = all[n].cloneNode(true), map = new Map([...all[n].querySelectorAll('*')].map((x, i) => [at.get(x), e.querySelectorAll('*')[i]])), o = mine.ops.findLast(o => o.do === 'text' && o.n === n); writeIn(e.ownerDocument, map, e, o.tree); return e;
+}
+/* Moves that ended up back in place do not count */
+const edits = () => { const { d, el } = cur(), here = n => d.body.contains(el.get(n)), seen = new Set(); return mine.ops.filter(o => Number.isInteger(o.n) && orig().all[o.n] && (o.do === 'cut' || here(o.n)) && (o.do !== 'move' || (hasMoved(o.n) && !seen.has(o.n) && seen.add(o.n)))); };
+const countMine = () => mine.list.length + edits().length;
+const refOf = n => Number.isInteger(n) && n >= 0 ? `${nameAt(n)} (\`${selOf(orig().all[n])}\`)` : nameAt(n), SIDE = { below: 'below', above: 'above', in: 'inside' };
+function editText(o) {
+  if (o.do === 'cut') return 'Remove: take it out completely and leave no gap.';
+  if (o.do === 'text') return `Text change. Make it this:\n\`\`\`html\n${textNow(o.n).outerHTML}\n\`\`\``;
+  const e = cur().el.get(o.n), b = besideOf(e), line = idKids(e.parentElement);
+  return `Move: put it ${SIDE[b.how]} ${refOf(b.id)}.${line.length > 1 && line.length < 13 ? ['', `Final order at this level: ${line.map(nameAt).join(' → ')}`].join('\n') : ''}`;
+}
 function promptMine(attach) {
-  const d = parse(mine.src), shared = sharedFor(mine.list), done = new Set(), sameName = [...new Set(mine.list.map(c => c.id))].filter(id => d.querySelector('.' + id) || [...d.querySelectorAll('style')].some(e => new RegExp(`\\.${id}(?![\\w-])`).test(e.textContent))).map(id => '.' + id);
-  return `Please change my page in ${mine.list.length} places. Do every one of them, and do not touch anything that is not listed.
-
-${mine.list.map((c, i) => {
-    const it = BY.get(c.id), p = placeOf(c, d), again = done.has(c.id); done.add(c.id);
-    const whole = kindOf(it) === 'color' || kindOf(it) === 'rule', k = kindOf(it);
+  const d = orig().d, shared = sharedFor(mine.list), done = new Set(), did = edits(), sameName = [...new Set(mine.list.map(c => c.id))].filter(id => d.querySelector('.' + id) || [...d.querySelectorAll('style')].some(e => new RegExp(`\\.${id}(?![\\w-])`).test(e.textContent))).map(id => '.' + id), tiles = mine.list.some(c => BY.get(c.id).tile);
+  const spotLine = n => { const p = placeOf({ n }); return p ? `Place: \`${p.sel}\`, starting with \`${p.open}\`\n` : ''; };
+  return `Please change my web page in ${did.length + mine.list.length} places. Do every one, and leave everything not listed exactly as it is.
+${did.length ? 'Every “Where” refers to the page before any change, so find them all first and then start.' + '\n' : ''}
+${[...did.map((o, i) => `## ${i + 1}. ${nameAt(o.n)}\n${spotLine(o.n)}${editText(o)}`), ...mine.list.map((c, i) => {
+    const it = BY.get(c.id), k = kindOf(it), whole = k === 'color' || k === 'rule' || c.n === -1 && c.how === 'ask', again = done.has(c.id), own = Object.values(c.w || {}); done.add(c.id);
+    /* For added parts, say what they end up next to */
+    const now = !['on', 'ask', 'replace'].includes(c.how) && cur().el.get('a' + c.k), b = now && cur().d.body.contains(now) ? besideOf(now) : { id: c.n, how: c.how }, p = placeOf({ n: b.id });
     /* Write out the finished result, so there is no guessing which words are samples */
-    const h = c.how !== 'on' || k === 'bg' ? partOf(it).html : k === 'move' ? '' : put(parse(''), c, p.e.cloneNode(true)).outerHTML;
-    return `## ${i + 1}. ${whole ? 'The whole page' : p.name}
-${whole ? '' : `Place: \`${p.sel}\`, starting with \`${p.open}\`\n`}Part to use: ${nameOf(it)}. ${lookOf(it)}
-How to use it: ${doOf(c)}
-${it.say ? it.do.map(s => '- ' + s).join('\n') + '\n' : ''}${again ? 'The code is the same as the same part above. No need to add it again.' : `\`\`\`html\n${joinCode({ html: h, css: cssFor(c), js: scriptsOf(it, mine.list.filter(x => x.id === c.id && x.how !== 'ask').length) })}\n\`\`\``}`;
-  }).join('\n\n')}
-${shared || mine.list.some(c => BY.get(c.id).tile) ? `
+    const row = now && now.matches('.part-block'), part = withWords(partOf(it).html, { w: c.w || {} }), h = c.how !== 'on' || k === 'bg' ? row ? `<section class="part-block">\n${part}\n</section>` : part : k === 'move' || !p ? '' : put(parse(''), c, p.e.cloneNode(true)).outerHTML;
+    return `## ${did.length + i + 1}. ${whole ? 'The whole page' : nameAt(b.id)}
+${whole ? '' : spotLine(b.id)}Part to use: ${nameOf(it)}. ${lookOf(it)}
+How to use it: ${doOf({ ...c, how: b.how })}
+${own.length ? `I wrote these words myself, so use them as they are: ${own.map(t => `“${t.replace(/\n/g, ' / ')}”`).join(', ')}\n` : ''}${it.say ? it.do.map(s => '- ' + s).join('\n') + '\n' : ''}${again && !own.length ? 'The code is the same as the same part above. No need to add it again.' : `\`\`\`html\n${joinCode({ html: h, css: [row && ROW_CSS, cssFor(c)].filter(Boolean).join('\n\n'), js: scriptsOf(it, mine.list.filter(x => x.id === c.id && x.how !== 'ask').length) })}\n\`\`\``}`;
+  })].join('\n\n')}
+${shared || tiles ? `
 ## Shared by the parts above. Add it once for the whole page
 \`\`\`html
-${joinCode({ css: shared, js: mine.list.some(c => BY.get(c.id).tile) ? PLAY_JS.replace('.play-in', mine.list.filter(c => BY.get(c.id).tile).map(c => '.' + c.id).filter((x, i, a) => a.indexOf(x) === i).join(', ')) : '' })}
+${joinCode({ css: shared, js: tiles ? PLAY_JS.replace('.play-in', mine.list.filter(c => BY.get(c.id).tile).map(c => '.' + c.id).filter((x, i, a) => a.indexOf(x) === i).join(', ')) : '' })}
 \`\`\`
 ` : ''}
 Notes:
-- Class names can change, but do not affect the rest of the page.
+${mine.list.length ? `- Class names can change, but do not affect the rest of the page.
 - Replace sample text and numbers with content from my page. Mark anything missing as “to be added”. Do not make things up. Keep the sample image where there is no photo yet.
 - Keep the “reduce motion” setting, and make it easy to read on phones.
-${sameName.length ? `- My page already uses these class names: ${sameName.join(', ')}. Please rename the new ones.\n` : ''}${hasCsp(d) ? '- My page has a security setting (CSP). Please let the new styles and scripts work, but do not turn the whole setting off.\n' : ''}
+` : `- Change only what is listed above. The existing styles and scripts must keep working.
+`}${sameName.length ? `- My page already uses these class names: ${sameName.join(', ')}. Please rename the new ones.\n` : ''}${hasCsp(d) && mine.list.length ? '- My page has a security setting (CSP). Please let the new styles and scripts work, but do not turn the whole setting off.\n' : ''}
 ${attach ? `This is my page now. Please give me the complete HTML after the changes:\n${fence(mine.src)}html\n${mine.src.trim()}\n${fence(mine.src)}` : 'Please make the changes directly in my files. When done, tell me in simple words what changed in each place.'}`;
+}
+
+/* ---------- Other files the page uses ----------
+   When styles and images live in other files, ask for them. They are used in the preview only; the output page does not change */
+let files = new Map();
+const LOCAL = u => !!u && !/^(\w+:|\/\/|#)/.test(u.trim()), baseOf = d => { const u = d.querySelector('base[href]')?.getAttribute('href') || d.querySelector('link[rel=canonical]')?.getAttribute('href') || d.querySelector('meta[property="og:url"]')?.getAttribute('content') || ''; return /^https?:\/\//.test(u) ? u : ''; };
+const clean = u => { try { u = decodeURIComponent(u); } catch { /* Leave malformed addresses as they are */ } return u.split(/[?#]/)[0].replace(/^(\.{0,2}\/)+/, '').toLowerCase(); };
+const fileOf = u => { const k = clean(u); if (!k) return null; if (files.has(k)) return files.get(k); const last = k.split('/').pop(); let hit = null; for (const [p, f] of files) { if (p.endsWith('/' + k)) return f; if (p.split('/').pop() === last) hit = f; } return hit; };
+const URLS = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
+function wanted(d) {
+  if (baseOf(d)) return []; const out = new Set(), add = u => { if (LOCAL(u) && !fileOf(u)) out.add(clean(u)); };
+  d.querySelectorAll('link[rel~=stylesheet][href]').forEach(e => add(e.getAttribute('href'))); d.querySelectorAll('img[src],source[src],video[src]').forEach(e => add(e.getAttribute('src'))); d.querySelectorAll('style').forEach(e => { for (const m of e.textContent.matchAll(URLS)) add(m[2]); });
+  for (const f of files.values()) if (f.css) for (const m of f.css.matchAll(URLS)) if (!/\.(woff2?|ttf|otf|eot)/i.test(m[2])) add(m[2]);
+  out.delete(''); return [...out];
+}
+function dressUp(d) {
+  const base = baseOf(d), full = u => { try { return new URL(u, base).href; } catch { return u; } }, to = u => LOCAL(u) ? fileOf(u)?.url || (base ? full(u) : u) : u, inCss = t => t.replace(URLS, (m, q, u) => LOCAL(u) ? `url("${to(u)}")` : m);
+  d.querySelectorAll('link[rel~=stylesheet][href]').forEach(e => { const u = e.getAttribute('href'), f = LOCAL(u) && fileOf(u); if (f?.css != null) { const s = d.createElement('style'); if (e.media) s.media = e.media; s.textContent = inCss(f.css); e.replaceWith(s); } else if (LOCAL(u) && base) e.setAttribute('href', full(u)); });
+  d.querySelectorAll('style').forEach(e => { if (e.textContent.includes('url(')) e.textContent = inCss(e.textContent); }); d.querySelectorAll('[style*="url("]').forEach(e => e.setAttribute('style', inCss(e.getAttribute('style'))));
+  d.querySelectorAll('img[src],source[src],video[src],video[poster]').forEach(e => { for (const a of ['src', 'poster']) if (e.hasAttribute(a) && LOCAL(e.getAttribute(a))) e.setAttribute(a, to(e.getAttribute(a))); });
+  d.querySelectorAll('[srcset]').forEach(e => { if (e.getAttribute('srcset').split(',').some(x => LOCAL(x.trim().split(/\s/)[0]))) { if (base) e.setAttribute('srcset', e.getAttribute('srcset').split(',').map(x => { const [u, ...r] = x.trim().split(/\s+/); return [LOCAL(u) ? full(u) : u, ...r].join(' '); }).join(', ')); else e.removeAttribute('srcset'); } });
+  d.querySelectorAll('script[src]').forEach(e => { const u = e.getAttribute('src'); if (!LOCAL(u)) return; const f = fileOf(u); if (f?.js != null) { e.removeAttribute('src'); e.textContent = f.js.replace(/<\/script/gi, '<\\/script'); } else if (base) e.setAttribute('src', full(u)); });
+}
+const readAs = (f, how) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r[how](f); });
+/* Takes several files at once, or a whole folder */
+async function takeFiles(list) {
+  const pages = []; let n = 0;
+  for (const [path, f] of list) {
+    if (/(^|\/)(node_modules|\.git)\//.test(path) || f.size > 2e7) continue; const key = path.replace(/^\.?\//, '').toLowerCase();
+    if (/\.html?$/i.test(path)) pages.push([path, f]);
+    else if (/\.css$/i.test(path)) { files.set(key, { css: await f.text() }); n++; } else if (/\.m?js$/i.test(path)) { files.set(key, { js: await f.text() }); n++; }
+    else if (/\.(png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp4|webm)$/i.test(path)) { files.set(key, { url: await readAs(f, 'readAsDataURL') }); n++; }
+  }
+  /* Adding files while editing only fills in images and styles; it never overwrites work in progress */
+  if (mine.src && n) { drawMine(); draw(); return toast(`Added ${n} files`); }
+  if (!pages.length) { const t = 'There is no HTML file in there.'; if (!mine.src) $('srcErr').textContent = t; return toast(t); }
+  if (mine.src) return toast('To change a different page, press “Use another page” first');
+  pages.sort((a, b) => a[0].split('/').length - b[0].split('/').length || /index\.html?$/i.test(b[0]) - /index\.html?$/i.test(a[0])); $('src').value = await pages[0][1].text(); startMine($('src').value, true);
+}
+async function fromDrop(items) {
+  const out = [], walk = async (en, at) => { if (out.length > 400) return; if (en.isFile) out.push([at + en.name, await new Promise((ok, no) => en.file(ok, no))]); else if (!/^(node_modules|\.git)$/.test(en.name)) { const r = en.createReader(); for (;;) { const some = await new Promise((ok, no) => r.readEntries(ok, no)); if (!some.length) break; for (const x of some) await walk(x, at + en.name + '/'); } } };
+  for (const en of [...items].map(i => i.webkitGetAsEntry?.()).filter(Boolean)) await walk(en, ''); return out;
 }
 
 let keepY = 0, size = 'wide', drawT, putT;
 /* quiet: on a redraw, don’t replay every entrance, only the block that just changed */
-const BRIDGE = (y, quiet) => `${quiet == null ? '' : `<style>[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-in{animation:none!important}[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-wait{visibility:visible!important}</style>`}<script>(() => {
+const BRIDGE = (y, quiet, slow) => `${quiet == null ? '' : `<style>[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-in{animation:none!important}[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-wait{visibility:visible!important}</style>`}<script>(() => {
   /* Scroll only the preview, not the page around it */
   const to = e => scrollTo({ top: e.getBoundingClientRect().top + scrollY, behavior: 'smooth' }), say = m => parent.postMessage(m, '*');
   addEventListener('submit', e => e.preventDefault());
@@ -345,17 +456,11 @@ const BRIDGE = (y, quiet) => `${quiet == null ? '' : `<style>[data-b]${quiet < 0
   addEventListener('scroll', () => say({ y: scrollY }), { passive: true });
   scrollTo(0, ${y});
   let told; const ready = () => { if (!told) { told = 1; say({ ready: 1 }); } };
-  requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(ready, 150);
+  ${slow ? '' : 'requestAnimationFrame(() => requestAnimationFrame(ready));'} setTimeout(ready, ${slow ? 1500 : 150});
 })()<\/script>`;
-const PICKER = `<style>[data-mk]{cursor:pointer!important}.mk-over{outline:3px solid #0a84ff!important;outline-offset:2px!important}.mk-on{outline:4px solid #ff6b00!important;outline-offset:2px!important}</style><script>(() => {
-  const near = t => t.closest && t.closest('[data-mk]:not(body)'); let over;
-  const lit = e => { if (over) over.classList.remove('mk-over'); over = e; if (e) e.classList.add('mk-over'); };
-  addEventListener('pointerover', e => lit(near(e.target)));
-  addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); const t = near(e.target); if (t) parent.postMessage({ pick: +t.dataset.mk }, '*'); }, true);
-  const mark = (n, move) => { document.querySelectorAll('.mk-on').forEach(x => x.classList.remove('mk-on')); const t = document.querySelector('[data-mk="' + n + '"]:not(body)'); if (t) { t.classList.add('mk-on'); if (move) { const r = t.getBoundingClientRect(); scrollTo({ top: r.top + scrollY - Math.max(20, (innerHeight - r.height) / 2), behavior: 'instant' }); } } };
-  addEventListener('message', e => { if (e.source === parent && e.data && 'mark' in e.data) mark(e.data.mark, e.data.move); });
-  mark(AT);
-})()<\/script>`;
+const HAND = o => `<style>${MINE_CSS}</style><script>const airy=${airy};(${onMine})(${JSON.stringify({ ...o, css: MINE_UI, tags: TAGS, names: Object.fromEntries(mine.list.map(c => [c.how === 'replace' ? c.n : 'a' + c.k, BY.get(c.id).n])), say: { ...SAY, big: 'Select a larger area', block: 'Section' } }).replace(/</g, '\\u003c')})<\/script>`;
+/* Keep scripts that generate styles and icons, or the page falls apart; stop the rest so nothing moves while you edit */
+const STYLER = /tailwind|unocss|twind|lucide|feather|fontawesome|font-awesome|iconify|ionicons/i;
 const SAY = { up: 'Move up', down: 'Move down', set: 'Settings', cut: 'Remove', add: 'Add a part here' };
 const ARRANGE = o => `<style>${ARRANGE_CSS}</style><script>(${onPage})(${JSON.stringify(now.blocks.map(b => { const it = BY.get(b.id); return { n: it.n, m: !pinned(b.id), p: canPair(b.id), u: !!stepOf(b.id, 'up'), d: !!stepOf(b.id, 'down'), x: takes(b), w: wordsOf(b) }; })).replace(/</g, '\\u003c')}, ${JSON.stringify(o)})<\/script>`;
 const tail = (doc, more) => { const i = Math.max(-1, ...[...doc.matchAll(/<\/body>/gi)].map(m => m.index)); return i < 0 ? doc + more : doc.slice(0, i) + more + doc.slice(i); };
@@ -366,7 +471,7 @@ let frame = box.insertBefore(newFrame(), box.firstChild), coming = null, busy = 
 const tell = m => frame.contentWindow?.postMessage(m, '*');
 function swap() {
   if (!coming || !ready || busy) return;
-  const old = frame, focus = document.activeElement === old; frame = coming; coming = null; old.removeAttribute('id'); frame.id = 'frame'; frame.classList.remove('under');
+  const old = frame, focus = document.activeElement === old; frame = coming; coming = null;$('wait').hidden = true; old.removeAttribute('id'); frame.id = 'frame'; frame.classList.remove('under');
   if (focus) frame.focus({ preventScroll: true }); setTimeout(() => old.remove(), 30);
 }
 /* to: the block to stop at; at: how high to keep it in view; from: carry on from the dragged state; play:'all' or the block to replay */
@@ -379,16 +484,16 @@ function draw(o = {}) {
     const pick = mode === 'mine' && picking, quiet = o.play === 'all' ? null : o.play ?? -1; let doc = '';
     if (mode === 'new') doc = now.blocks.length ? tail(pageOf(now, true), BRIDGE(keepY, picking ? quiet : null) + (picking ? ARRANGE({ sel: open, to: o.to ?? -1, at: o.at ?? null, from: o.from || null, u: 1 / scaleNow, say: SAY }) : '')) : '';
     else if (mine.src) {
-      const d = applyMine(pick);
+      const { d } = applyMine(pick); dressUp(d); d.querySelectorAll('meta[http-equiv]').forEach(e => { if (!/content-type|default-style/i.test(e.httpEquiv)) e.remove(); });
       if (pick) {
-        d.querySelectorAll('script,meta[http-equiv],base').forEach(e => e.remove());
+        d.querySelectorAll('script').forEach(e => { if (!/^(application\/(ld\+)?json|text\/(tailwindcss|template))$/.test(e.type) && !STYLER.test(e.src || e.textContent.slice(0, 3000))) e.remove(); }); d.querySelectorAll('base').forEach(e => e.remove()); d.querySelectorAll('details').forEach(e => { e.open = true; });
         d.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name); }));
       }
-      doc = tail(htmlOf(d), BRIDGE(keepY, null) + (pick ? PICKER.replace('AT', at) : ''));
+      doc = tail(htmlOf(d), (pick ? HAND({ sel: at, y: keepY, u: 1 / scaleNow, go: o.go ? 1 : 0 }) + BRIDGE(keepY, null, true) : BRIDGE(keepY, null)));
     }
     const page = doc || `<!DOCTYPE html><html lang="${html.lang}"><body style="display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;color:#6e6e73;font:${Math.round(18 / scaleNow)}px/1.6 sans-serif;text-align:center">${mode === 'new' ? 'Nothing here yet. Pick a part under “Add”, or choose a starting point.' : 'Paste your page, then press Start.'}</body></html>`;
-    coming?.remove(); ready = false; const f = coming = newFrame(); f.className = 'under'; f.srcdoc = page; box.insertBefore(f, frame); fit();
-    f.addEventListener('load', () => setTimeout(() => { if (f === coming) { ready = true; swap(); } }, 80));
+    coming?.remove(); ready = false; const f = coming = newFrame(); f.className = 'under'; f.srcdoc = page; box.insertBefore(f, frame); fit(); if (mode === 'mine' && doc) setTimeout(() => { if (f === coming) $('wait').hidden = false; }, 500);
+    f.addEventListener('load', () => setTimeout(() => { if (f === coming) { ready = true; swap(); } }, mode === 'mine' ? 160 : 80));
   });
   fit(); drawOut();
 }
@@ -405,11 +510,11 @@ addEventListener('message', e => {
   const m = e.data; if (!m || typeof m !== 'object') return;
   if (coming && e.source === coming.contentWindow) { if (m.ready) { ready = true; swap(); } return; }
   if (e.source !== frame.contentWindow) return;
+  showOut(false);
   if (typeof m.y === 'number') keepY = m.y;
-  if (Number.isInteger(m.pick) && mode === 'mine') aim(m.pick);
   if ('busy' in m) { busy = !!m.busy; if (busy) { tipDone(); $('toast').classList.remove('on'); } else swap(); }
   if (m.past === 'undo' || m.past === 'redo') travel(m.past);
-  if (mode !== 'new') return;
+  if (mode === 'mine') { if (picking) fromPage(m); return; }
   const at = i => Number.isInteger(i) ? now.blocks[i] : undefined, ref = at(m.ref);
   if ('move' in m) { const b = at(m.move); busy = false; if (!b || !ref || !moveTo(b.id, ref.id, m.where, { from: m.from })) tell({ back: 1 }); }
   if (at(m.step)) { const to = stepOf(at(m.step).id, m.way); if (to) moveTo(at(m.step).id, ...to, { at: m.at }); }
@@ -423,21 +528,21 @@ addEventListener('message', e => {
 });
 const showRow = () => { const li = $('rows').children[open]; if (li) li.scrollIntoView({ block: 'nearest' }); };
 function drawOut() {
-  const n = mode === 'new' ? now.blocks.length : mine.list.length;
+  const n = mode === 'new' ? now.blocks.length : mine.src ? countMine() : 0;
   $('out').hidden = !n;
 }
 
-const past = { new: [], mine: [] }, ahead = { new: [], mine: [] }, stateNow = () => JSON.stringify(mode === 'new' ? now : mine);
+const past = { new: [], mine: [] }, ahead = { new: [], mine: [] }, stateNow = () => JSON.stringify(mode === 'new' ? now : { list: mine.list, ops: mine.ops, k: mine.k });
 const keep = () => { if (mode === 'new') save('mk-new', now); else try { sessionStorage.setItem('mk-mine', JSON.stringify(mine)); } catch { /* Pages that are too large are not remembered */ } };
 const remember = () => { const p = past[mode]; p.push(stateNow()); if (p.length > 60) p.shift(); ahead[mode] = []; };
 function change(f, o) {
-  remember(); f(); if (mode === 'new') now.blocks = inOrder(now.blocks); keep(); drawSide(); draw(typeof o === 'function' ? o() : o);
+  remember(); f(); if (mode === 'new') now.blocks = inOrder(now.blocks); keep(); drawSide(); if (o?.live) drawOut(); else draw(typeof o === 'function' ? o() : o);
 }
 function travel(way) {
   const [a, b] = way === 'undo' ? [past, ahead] : [ahead, past], s = a[mode].pop();
   if (!s) return;
   b[mode].push(stateNow()); const was = now.blocks[open]?.id;
-  if (mode === 'new') { now = { ...JSON.parse(s), about: now.about }; open = was ? whereIs(was) : -1; } else { mine = JSON.parse(s); at = -1; }
+  if (mode === 'new') { now = { ...JSON.parse(s), about: now.about }; open = was ? whereIs(was) : -1; } else { mine = { ...mine, ...JSON.parse(s) }; if (!cur().d.body.contains(cur().el.get(at))) at = -1; }
   keep(); drawSide(); draw(); $('say').textContent = way === 'undo' ? 'Went back one step' : 'Redone';
 }
 $('undoBtn').addEventListener('click', () => travel('undo')); $('redoBtn').addEventListener('click', () => travel('redo'));
@@ -655,47 +760,85 @@ const TIPS = [
   [/^(nav|header)$/, ['sc-shrink', 'burger', 'ux-here', 'fade-down']], [/^(ul|ol|li|table|tr|td|th|tbody)$/, ['fade-up', 'bl-cards', 'op-accordion', 'ux-scan', 'ux-group']],
   [/^footer$/, ['bl-cta', 'sh-wave', 'ux-next']], [/./, ['fade-up', 'bg-mesh', 'bg-paper', 'bl-cards', 'bl-quote', 'sh-wave', 'ux-scan']]
 ];
-function aim(n) {
-  at = n; drawMine();
-  tell({ mark: n });
-  if (small.matches) { setView('edit'); $('target').scrollIntoView({ block: 'center' }); }
+/* Changes made on the page only need recording, not a redraw */
+function fromPage(m) {
+  const { d, el } = cur(), ok = n => isId(n) && n !== -1 && d.body.contains(el.get(n)), op = o => { mine.k++; mine.ops.push({ ...o, k: mine.k }); };
+  if ('pick' in m) { at = ok(m.pick) ? m.pick : -1; drawMine(); if (at !== -1) { tipDone(); if (!small.matches && view === 'add' && !carry) setView('edit'); } }
+  if (ok(m.setN)) { at = m.setN; drawMine(); setView('edit'); $('target').scrollIntoView({ block: 'nearest' }); $('tName').focus({ preventScroll: true }); }
+  if (ok(m.mv) && goodTo(m.to).length) change(() => { const last = Math.max(0, ...mine.list.filter(c => !['on', 'ask'].includes(c.how)).map(c => c.k), ...mine.ops.filter(o => o.do !== 'text').map(o => o.k)); mine.ops = mine.ops.filter(o => !(o.do === 'move' && o.n === m.mv && o.k === last)); op({ do: 'move', n: m.mv, to: goodTo(m.to) }); $('say').textContent = `${nameAt(m.mv)} moved`; }, { live: true });
+  if (ok(m.txt) && Number.isInteger(m.txt) && Array.isArray(m.tree)) change(() => { mine.ops = mine.ops.filter(o => !(o.do === 'text' && o.n === m.txt)); op({ do: 'text', n: m.txt, tree: m.tree }); }, { live: true });
+  if (isId(m.wd) && Number.isInteger(m.w) && typeof m.text === 'string' && partAt(m.wd)) { const id = partAt(m.wd).k; change(() => { const c = mine.list.find(c => c.k === id); c.w = words({ ...c.w, [m.w]: m.text }); }, { live: true }); }
+  if (ok(m.rm)) rub(m.rm, true);
+  if (ok(m.addN)) { spotAt = { n: m.addN, where: m.where === 'above' ? 'above' : 'below' }; setView('add'); drawSpot(); $('side').scrollTop = 0; if (matchMedia('(pointer: fine)').matches) $('partQ').focus({ preventScroll: true }); }
+  if (m.dropN && carry?.done) { const c = carry; carry = null; busy = false; if (BY.has(c.id) && !(m.on != null ? ok(m.on) && (at = m.on, addMine(c.id)) : putMine(c.id, goodTo(m.to)))) tell({ quit: 1 }); }
+  if (m.stop) endCarry();
+}
+/* Remove one thing. Added parts leave the list; original elements are recorded as removed */
+function rub(n, live) {
+  const label = nameAt(n);
+  change(() => { tidy(n); const p = partAt(n); mine.ops = mine.ops.filter(o => o.n !== n); if (p && typeof n === 'string') mine.list = mine.list.filter(c => c !== p); else { mine.list = mine.list.filter(c => c !== p); mine.k++; mine.ops.push({ do: 'cut', n, k: mine.k }); } if (at === n) at = -1; }, { live });
+  toast(`Removed ${label}`, undoIt);
+}
+const pageOnce = it => it.j && !DRESS.includes(it.id) && mine.list.some(c => c.id === it.id && c.how !== 'ask');
+function putMine(id, to) {
+  const it = BY.get(id); if (!to.length) return false;
+  if (pageOnce(it)) { toast(`Use “${it.n}” only once on a page`); return false; }
+  spotAt = null; change(() => { mine.k++; mine.list.push({ n: to[0][0], how: to[0][1], to, id, k: mine.k, w: {} }); at = 'a' + mine.k; }, { go: 1 }); drawSpot(); if (small.matches) setView('see'); toast(`Added “${it.n}”`, undoIt); return true;
+}
+/* Clicking a part in the list: use it on the selected place, or put it before the footer */
+function useMine(id) {
+  const it = BY.get(id), k = kindOf(it), whole = ['color', 'rule', 'ease'].includes(k);
+  if (spotAt && k === 'block' && !TOP.includes(id)) return putMine(id, [[spotAt.n, spotAt.where]]);
+  if (at !== -1 || whole) { const ok = addMine(id); if (ok && small.matches && !whole) setView('see'); return ok; }
+  if (k !== 'block' || TOP.includes(id) || DRESS.includes(id)) { if (small.matches) setView('see'); return toast('Click a place on the page first, then choose a part'); }
+  const { d } = cur(), foot = [...d.querySelectorAll('footer[data-mk]')].pop(); return putMine(id, [foot ? [idIn(foot), 'above'] : [-1, 'in']]);
 }
 function addMine(id) {
-  const spot = spots(parse(mine.src)), e = spot[at], it = BY.get(id), whole = ['color', 'rule'].includes(kindOf(it)), n = whole ? -1 : at, how = whole ? 'ask' : waysOf(it, e)[0];
-  if (it.j && how !== 'ask' && !DRESS.includes(id) && mine.list.some(c => c.id === id && c.how !== 'ask')) return toast(`Use “${it.n}” only once on a page`);
-  if (mine.list.some(c => c.how === 'replace' && inside(spot, c, n))) return toast('This place has been replaced. Remove that change first');
-  if (mine.list.some(c => c.n === n && c.id === id)) return toast(`“${it.n}” is already here`);
+  const it = BY.get(id), whole = ['color', 'rule', 'ease'].includes(kindOf(it)), n = whole ? -1 : at, e = cur().el.get(n), own = typeof n === 'string', ways = whole ? ['ask'] : waysOf(it, e).filter(w => !own || ['below', 'above', 'ask'].includes(w)), how = ways[0];
+  const no = t => { toast(t); return false; };
+  if (!how) return no('This part is new. Add entrances and backgrounds to the original page instead');
+  if (how !== 'ask' && pageOnce(it)) return no(`Use “${it.n}” only once on a page`);
+  if (partAt(n)?.how === 'replace' && !['below', 'above'].includes(how)) return no('This place has been replaced. Remove that change first');
+  if (['below', 'above'].includes(how)) {
+    /* Whole-block parts go next to whole blocks, never in the middle of text */
+    let x = e; if (/^bl-/.test(id) || WIDE.includes(id)) while (x.parentElement !== cur().d.body && !isRow(x.parentElement, x)) x = x.parentElement;
+    return putMine(id, [[idIn(x) ?? n, how]]);
+  }
+  if (mine.list.some(c => c.n === n && c.id === id)) return no(`“${it.n}” is already here`);
   change(() => {
     /* One place can have only one motion and one look */
     if (how === 'on') mine.list = mine.list.filter(c => !(c.n === n && c.how === 'on' && kindOf(BY.get(c.id)) === kindOf(it)));
-    mine.list.push({ n, id, how });
+    mine.k++; mine.list.push({ n, id, how, k: mine.k, w: {} });
   });
-  toast(how === 'ask' ? `Noted. “${it.n}” will be in the request for your AI` : `Added “${it.n}”`);
+  toast(how === 'ask' ? `Noted. “${it.n}” will be in the request for your AI` : `Added “${it.n}”`, undoIt); return true;
 }
+const DID = { text: 'Text change', move: 'Moved', cut: 'Remove' };
 function drawMine() {
-  const has = !!mine.src; $('pasteBox').hidden = has; $('changeBox').hidden = !has; 
+  const has = !!mine.src; $('pasteBox').hidden = has; $('changeBox').hidden = !has;
   if (!has) return;
-  const d = parse(mine.src), all = spots(d), e = all[at];
-  $('places').replaceChildren(option('', 'Or choose from this list', !e), ...all.map((x, i) => [x, i]).filter(([x]) => /^(h\d|p|img|svg|button|a|nav|header|footer|main|section|form|ul|ol|table|article|blockquote|input|textarea|select|label)$/.test(x.localName) || [...x.childNodes].some(n => n.nodeType === 3 && n.data.trim())).slice(0, 400).map(([x, i]) => option(i, labelOf(x), i === at)));
-  $('target').hidden = !e;
+  const { all } = orig(), { d, el: els } = cur(), e = at === -1 ? null : els.get(at), here = x => d.body.contains(els.get(x));
+  $('places').replaceChildren(option('', 'Or choose from this list', !e), ...all.map((x, i) => [x, i]).filter(([x, i]) => here(i) && (/^(h\d|p|img|svg|button|a|nav|header|footer|main|section|form|ul|ol|table|article|blockquote|input|textarea|select|label)$/.test(x.localName) || [...x.childNodes].some(n => n.nodeType === 3 && n.data.trim()))).slice(0, 400).map(([, i]) => option(i, labelOf(els.get(i)), i === at)), ...mine.list.filter(c => here('a' + c.k)).map(c => option('a' + c.k, nameAt('a' + c.k), 'a' + c.k === at)));
+  $('target').hidden = !e; $('pickHint').hidden = !!e;
   if (e) {
-    $('tName').textContent = nameIn(all, e); $('tUp').disabled = e.parentElement === d.body;
-    fill($('tTips'), TIPS.find(([r]) => r.test(e.localName))[1].map(id => { const b = el('button', 'chip', BY.get(id).n); b.type = 'button'; b.addEventListener('click', () => addMine(id)); return b; }));
+    const own = typeof at === 'string'; $('tName').textContent = own || partAt(at) ? nameAt(at) : labelOf(e); $('tUp').disabled = idIn(e.parentElement) === -1; $('tIdeas').hidden = own;
+    if (!own) fill($('tTips'), TIPS.find(([r]) => r.test(e.localName))[1].map(id => { const b = el('button', 'chip', BY.get(id).n); b.type = 'button'; b.addEventListener('click', () => addMine(id)); return b; }));
   }
   const nth = new Map(), total = new Map(), places = $('places');
   [...places.options].forEach(o => total.set(o.text, (total.get(o.text) || 0) + 1));
   [...places.options].forEach(o => { const t = o.text; if (total.get(t) > 1) { nth.set(t, (nth.get(t) || 0) + 1); o.text = `${t} (no. ${nth.get(t)})`; } });
-  fill($('changes'), mine.list.map((c, i) => {
-    const it = BY.get(c.id), li = el('li'), top = el('div', 'r-top'), whole = c.n < 0, t = all[c.n], name = el('button', 'r-name', it.n), more = el('div', 'r-more');
-    name.type = 'button'; name.append(el('small', '', whole ? 'The whole page' : nameIn(all, t))); name.addEventListener('click', () => { if (whole) return; at = c.n; drawMine(); tell({ mark: c.n, move: 1 }); });
-    top.append(name, iconBtn('cut', `Remove: ${it.n}`, () => { change(() => mine.list.splice(i, 1)); toast(`Removed “${it.n}”`, undoIt); })); li.append(top);
-    const ways = whole ? ['ask'] : waysOf(it, t);
-    if (ways.length > 1) { const s = el('select'); s.append(...ways.map(w => option(w, WAY[w], w === c.how))); s.addEventListener('change', () => change(() => { c.how = s.value; tidy(); })); const f = field('How to use it', s); f.className = 'full'; more.append(f); }
-    if (c.how === 'ask') { const p = el('p', 'mk-note full', 'The preview can’t show this. The request will tell your AI what to change.'); more.append(p); }
+  const row = (title, about, n, off) => { const li = el('li'), top = el('div', 'r-top'), name = el('button', 'r-name', title); name.type = 'button'; name.append(el('small', '', about)); name.addEventListener('click', () => { if (n === -1 || !here(n)) return; at = n; drawMine(); tell({ sel: n, go: 1 }); }); top.append(name, off); li.append(top); return li; };
+  const did = edits();
+  fill($('changes'), [...did.map(o => row(DID[o.do], o.do === 'text' ? labelOf(textNow(o.n)) : nameAt(o.n), o.do === 'cut' ? -1 : o.n, iconBtn('cut', `Undo: ${DID[o.do]}`, () => { change(() => { mine.ops = mine.ops.filter(x => !(x.do === o.do && x.n === o.n)); }); toast(`Undid “${DID[o.do]}”`, undoIt); }))), ...mine.list.map(c => {
+    const it = BY.get(c.id), whole = c.n === -1 && c.how === 'ask', id = ['on', 'ask', 'replace'].includes(c.how) ? c.n : 'a' + c.k, now = typeof id === 'string' && here(id) ? besideOf(els.get(id)) : null, more = el('div', 'r-more');
+    const li = row(it.n, whole ? 'The whole page' : now ? `${SIDE[now.how]} ${nameAt(now.id)}` : nameAt(c.n), id, iconBtn('cut', `Remove: ${it.n}`, () => { if (id === 'a' + c.k) return rub(id); change(() => { mine.list = mine.list.filter(x => x.k !== c.k); }); toast(`Removed “${it.n}”`, undoIt); }));
+    const base = Number.isInteger(c.n) && c.n >= 0 ? all[c.n] : els.get(c.n), ways = whole || !base ? [c.how] : waysOf(it, base).filter(w => typeof c.n !== 'string' || ['below', 'above', 'ask'].includes(w)); if (!ways.includes(c.how)) ways.unshift(c.how);
+    if (ways.length > 1) { const s = el('select'); s.append(...ways.map(w => option(w, WAY[w], w === c.how))); s.addEventListener('change', () => change(() => { const v = s.value, x = mine.list.find(x => x.k === c.k); if (v === 'replace') { const n = tidy(c.n); if (n > 0) toast(`This was replaced, so the ${n} changes inside it are gone too`); if (!mine.list.includes(x)) mine.list.push(x); } mine.ops = mine.ops.filter(o => o.n !== 'a' + c.k); x.how = v; x.to = []; if (at === 'a' + c.k) at = -1; })); const f = field('How to use it', s); f.className = 'full'; more.append(f); }
+    if (c.how === 'ask') more.append(el('p', 'mk-note full', 'The preview can’t show this. The request will tell your AI what to change.'));
     if (more.childNodes.length) li.append(more);
     return li;
-  }), $('places'));
-  $('mineNote').hidden = !warn.length; $('mineNote').textContent = warn.join(' ');
+  })], $('places'));
+  const miss = wanted(orig().d), note = [...warn, ...(miss.length ? [`This page also uses ${miss.length} files (${miss.slice(0, 3).join(', ')}${miss.length > 3 ? '…' : ''}). Add them to see the full page.`] : [])];
+  $('mineNote').hidden = !note.length; $('mineNote').textContent = note.join(' '); $('moreFiles').hidden = !miss.length;
 }
 function checkSrc(s) {
   warn = [];
@@ -707,15 +850,13 @@ function checkSrc(s) {
   if (!d.body.textContent.trim() && !d.body.querySelector('img,svg,video,canvas,input,button')) return scripted ? 'This page is drawn by a script, so its source has no content and can’t be shown here. Try “Start from parts” instead, then give the request to your AI.' : 'There is nothing to show. Check that you copied the whole page.';
   const far = parse(s);
   if (hasCsp(far)) warn.push('This page has a security setting (CSP) that may block the new styles. “Copy for AI” is the better choice.');
-  if ([...far.querySelectorAll('link[rel~=stylesheet]')].some(l => !/^(https?:)?\/\//.test(l.getAttribute('href') || ''))) warn.push('The styles of this page are in another file we can’t read, so it looks plainer here. Copying for AI still works.');
-  else if ([...far.querySelectorAll('img')].some(l => !/^(https?:|\/\/|data:)/.test(l.getAttribute('src') || 'data:'))) warn.push('Some images are on your computer and can’t be shown here. Copying for AI still works.');
   return '';
 }
-function startMine(s) {
+function startMine(s, more) {
   const err = checkSrc(s); $('srcErr').textContent = err;
   if (err) return;
-  mine = { src: s, list: [] }; past.mine = []; ahead.mine = []; at = -1; picking = true; keepY = 0; press($('pickMode'), 'pickmode', 'pick'); keep(); drawSide(); draw();
-  if (small.matches) { setView('see'); $('views').querySelector('[data-view=see]').focus(); } else $('places').focus();
+  if (!more) files = new Map(); mine = { src: s, list: [], ops: [], k: 0 }; spotAt = null; past.mine = []; ahead.mine = []; at = -1; picking = true; keepY = 0; press($('pickMode'), 'pickmode', 'pick'); keep(); drawSide(); draw();
+  if (small.matches) { setView('see'); $('views').querySelector('[data-view=see]').focus(); } else { setView('edit'); $('places').focus(); }
 }
 const DEMO = `<!DOCTYPE html>
 <html lang="${html.lang}">
@@ -749,16 +890,20 @@ button { padding: 12px 24px; border: 0; border-radius: 8px; background: #2f5d50;
 </html>`;
 $('srcGo').addEventListener('click', () => startMine($('src').value));
 $('srcDemo').addEventListener('click', () => startMine(DEMO));
-$('srcFile').addEventListener('click', () => $('file').click());
-$('file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { $('src').value = await f.text(); startMine($('src').value); } e.target.value = ''; });
-$('srcBack').addEventListener('click', () => { $('src').value = mine.src; mine = { src: '', list: [] }; past.mine = []; ahead.mine = []; at = -1; keep(); drawSide(); draw(); $('src').focus(); });
-$('tUp').addEventListener('click', () => { const all = spots(parse(mine.src)), i = all.indexOf(all[at].parentElement); if (i >= 0) { aim(i); $('tUp').focus(); } });
-$('places').addEventListener('change', e => { if (e.target.value === '') return; at = +e.target.value; drawMine(); tell({ mark: at, move: 1 }); $('places').focus(); });
+$('srcFile').addEventListener('click', () => $('file').click()); $('srcDir').addEventListener('click', () => $('dir').click()); $('moreFiles').addEventListener('click', () => $('file').click());
+for (const id of ['file', 'dir']) $(id).addEventListener('change', async e => { const l = [...e.target.files].map(f => [f.webkitRelativePath || f.name, f]); e.target.value = ''; if (l.length) await takeFiles(l); });
+/* Files and folders can be dropped in too */
+addEventListener('dragover', e => { if (mode === 'mine' && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); box.classList.add('over'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) box.classList.remove('over'); });
+addEventListener('drop', async e => { if (mode !== 'mine' || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); box.classList.remove('over'); const l = await fromDrop(e.dataTransfer.items); if (l.length) await takeFiles(l); });
+$('srcBack').addEventListener('click', () => { $('src').value = mine.src; mine = { src: '', list: [], ops: [], k: 0 }; spotAt = null; tab = 'edit'; view = 'edit'; drawViews(); past.mine = []; ahead.mine = []; at = -1; keep(); drawSide(); draw(); $('src').focus(); });
+$('tUp').addEventListener('click', () => { const n = idIn(cur().el.get(at)?.parentElement); if (n != null && n !== -1) { at = n; drawMine(); tell({ sel: n, firm: 1 }); $('tUp').focus(); } });
+$('places').addEventListener('change', e => { if (e.target.value === '') return; const v = e.target.value; at = /^a/.test(v) ? v : +v; drawMine(); tell({ sel: at, go: 1 }); $('places').focus(); });
 
 let cat = '', partCat = 'block', spotAt = null, carry = null;
 /* Entrances and backgrounds go on a block; these blocks can take them */
 const takes = b => kindOf(BY.get(b.id)) === 'block' && !TOP.includes(b.id);
-const partIn = it => { const k = kindOf(it), b = now.blocks[open]; return k === 'color' ? now.theme === it.id : k === 'ease' ? now.ease === it.id : k === 'move' ? b?.move === it.id : k === 'bg' ? b?.bg === it.id : whereIs(it.id) >= 0; };
+const partIn = it => { if (mode === 'mine') return mine.list.some(c => c.id === it.id); const k = kindOf(it), b = now.blocks[open]; return k === 'color' ? now.theme === it.id : k === 'ease' ? now.ease === it.id : k === 'move' ? b?.move === it.id : k === 'bg' ? b?.bg === it.id : whereIs(it.id) >= 0; };
 /* Thumbnails: the same drawing as the parts page, still until you hover */
 const thumbs = new IntersectionObserver(es => es.forEach(e => { const h = e.target.host_; if (e.isIntersecting) { if (!h.on) mount(h, h.item, { still: true }); } else if (h.on) unmount(h); }), { rootMargin: '200px 0px' });
 function thumb(it, f) {
@@ -777,13 +922,13 @@ function showThumbs(ul, list, f) {
 const countOf = (words, list) => words ? list.length ? `${list.length} found` : 'Nothing found. Try another word.' : '';
 function drawParts() {
   const q = $('partQ').value.trim(), list = find(q, ORDER.filter(it => q || !partCat || it.c === partCat));
-  $('partCat').value = q ? '' : partCat; $('partN').textContent = countOf(q, list); showThumbs($('partList'), list, id => usePart(id)); markParts();
+  $('partCat').value = q ? '' : partCat; $('partN').textContent = countOf(q, list); showThumbs($('partList'), list, id => mode === 'mine' ? useMine(id) : usePart(id)); markParts();
 }
 function markParts() { $('partList').querySelectorAll('.th').forEach(b => b.classList.toggle('in', partIn(BY.get(b.dataset.id)))); }
 $('partCat').append(option('', 'All parts'), ...GROUPS.map(([, name, , cats]) => { const g = el('optgroup'); g.label = name; g.append(...Object.entries(cats).map(([c, n]) => option(c, n))); return g; }));
 $('partCat').addEventListener('change', e => { partCat = e.target.value; $('partQ').value = ''; drawParts(); });
 $('partQ').addEventListener('input', drawParts);
-function drawSpot() { if (spotAt && whereIs(spotAt.id) < 0) spotAt = null; $('spotBar').hidden = !spotAt; $('startBox').hidden = !!spotAt; if (spotAt) $('spotText').textContent = (spotAt.where === 'above' ? 'Pick one to add above: ' : 'Pick one to add below: ') + BY.get(spotAt.id).n; }
+function drawSpot() { if (spotAt && (mode === 'mine' ? !cur().d.body.contains(cur().el.get(spotAt.n)) : whereIs(spotAt.id) < 0)) spotAt = null; $('spotBar').hidden = !spotAt; $('startBox').hidden = !!spotAt || mode === 'mine'; if (spotAt) $('spotText').textContent = (spotAt.where === 'above' ? 'Pick one to add above: ' : 'Pick one to add below: ') + (mode === 'mine' ? nameAt(spotAt.n) : BY.get(spotAt.id).n); }
 $('spotNo').addEventListener('click', () => { spotAt = null; drawSpot(); });
 
 /* Using a part: sections go on the page, entrances and backgrounds go on a block, colours and easing apply to the whole page */
@@ -821,7 +966,7 @@ function endCarry(drop) {
   if (!c.on) { carry = null; return; }
   c.ghost.remove(); unmount(c.pic); document.documentElement.classList.remove('dragging'); box.classList.remove('over');
   const hit = drop && inBox(c.x, c.y);
-  if (hit && c.seen) { c.done = true; tell({ land: 1 }); setTimeout(() => { if (carry === c) carry = null; }, 1500); } else { carry = null; if (c.seen) tell({ quit: 1 }); if (hit) usePart(c.id); }
+  if (hit && c.seen) { c.done = true; tell({ land: 1 }); setTimeout(() => { if (carry === c) carry = null; }, 1500); } else { carry = null; if (c.seen) tell({ quit: 1 }); if (hit) mode === 'mine' ? useMine(c.id) : usePart(c.id); }
 }
 function carryOn() {
   const c = carry, it = BY.get(c.id), r = c.th.querySelector('.th-pic').getBoundingClientRect(), z = r.width / c.th.querySelector('.th-pic').offsetWidth;
@@ -829,11 +974,12 @@ function carryOn() {
   document.documentElement.classList.add('dragging'); getSelection().removeAllRanges(); carryMove();
 }
 function carryMove() {
-  const c = carry, it = BY.get(c.id), k = kindOf(it), over = inBox(c.x, c.y), can = now.blocks.length && picking && !coming && !['color', 'ease', 'rule'].includes(k) && !TOP.includes(c.id);
+  const c = carry, it = BY.get(c.id), k = kindOf(it), over = inBox(c.x, c.y), can = (mode === 'mine' ? mine.src : now.blocks.length) && picking && !coming && !['color', 'ease', 'rule'].includes(k) && !TOP.includes(c.id);
   c.ghost.style.transform = `translate(${c.x / c.z}px,${c.y / c.z}px)`; c.ghost.classList.toggle('in', over && !!c.seen); box.classList.toggle('over', over && !can);
   if (!can || (!over && !c.seen)) return;
   const r = frame.getBoundingClientRect(), s = r.width / frame.offsetWidth; c.seen = true;
-  tell({ carry: { id: c.id, kind: k === 'move' || k === 'bg' ? 'on' : '', p: canPair(c.id), x: (c.x - r.left) / s, y: (c.y - r.top) / s, away: !over } });
+  const mineKind = k === 'move' || k === 'bg' || DRESS.includes(c.id) ? 'on' : /^bl-/.test(c.id) || WIDE.includes(c.id) ? 'block' : 'any';
+  tell({ carry: { id: c.id, kind: mode === 'mine' ? mineKind : k === 'move' || k === 'bg' ? 'on' : '', want: k === 'bg' ? 'block' : k === 'move' ? 'unit' : 'small', p: canPair(c.id), x: (c.x - r.left) / s, y: (c.y - r.top) / s, away: !over } });
 }
 $('partList').addEventListener('pointerdown', e => {
   const th = e.target.closest('.th'); if (!th || carry || e.button || !e.isPrimary || small.matches) return;
@@ -868,20 +1014,21 @@ $('addBtn').addEventListener('click', () => { spotAt = null; drawSpot(); setView
 const drawUndo = () => { $('undoBtn').disabled = !past[mode].length; $('redoBtn').disabled = !ahead[mode].length; };
 let tab = 'add', view = 'see';
 function drawViews() {
-  const shown = small.matches ? view : tab, cols = $('cols'); cols.dataset.view = view === 'see' ? 'see' : 'edit'; cols.dataset.tab = tab; $('addHint').textContent = small.matches ? 'Tap one to add it to the page.' : 'Drag one onto the page, or click it.'; press($('views'), 'view', mode === 'mine' && view !== 'see' ? 'edit' : shown);
-  $('views').querySelectorAll('button').forEach(b => { const v = b.dataset.view; b.hidden = v === 'see' ? false : (v === 'edit') !== (mode === 'mine'); });
+  const shown = small.matches ? view : tab, cols = $('cols'); cols.dataset.view = view === 'see' ? 'see' : 'edit'; cols.dataset.tab = tab; cols.dataset.mode = mode === 'mine' && !mine.src ? 'paste' : mode; $('addHint').textContent = small.matches ? 'Tap one to add it to the page.' : 'Drag one onto the page, or click it.'; press($('views'), 'view', shown);
+  $('views').querySelectorAll('button').forEach(b => { const v = b.dataset.view; b.hidden = v === 'see' ? false : mode === 'mine' ? !(v === 'edit' || (v === 'add' && mine.src)) : v === 'edit'; });
+  $('newBox').hidden = mode === 'mine' && tab !== 'add'; $('mineBox').hidden = !(mode === 'mine' && tab !== 'add');
   $('newBox').querySelectorAll('[data-tabbox]').forEach(d => { d.hidden = d.dataset.tabbox !== tab; });
 }
 function drawSide() {
-  $('newBox').hidden = mode !== 'new'; $('mineBox').hidden = mode !== 'mine'; $('pickMode').hidden = mode === 'mine' && !mine.src; $('pickMode').firstElementChild.textContent = mode === 'new' ? 'Arrange' : 'Choose';
-  if (mode === 'new') { drawStarts(); drawNew(); drawSpot(); } else drawMine(); drawUndo(); drawTip();
+  drawViews(); $('pickMode').hidden = mode === 'mine' && !mine.src;
+  if (mode === 'new') { drawStarts(); drawNew(); drawSpot(); } else { drawMine(); if (mine.src) { drawSpot(); markParts(); } else spotAt = null; } drawUndo(); drawTip();
 }
 function setView(v) {
-  const was = view; view = v; if (v !== 'see' && v !== 'edit') tab = v; drawViews(); if (small.matches && was !== v) scrollTo(0, 0);
+  const was = view; view = v; if (v !== 'see') tab = v; drawViews(); if (small.matches && was !== v) scrollTo(0, 0);
   /* Thumbnails need a visible size before they can be drawn */
-  if (tab === 'add' && mode === 'new' && !$('partList').children.length && $('partList').offsetParent) drawParts();
+  if (tab === 'add' && !$('partList').children.length && $('partList').offsetParent) drawParts();
 }
-function setMode(m) { mode = m; keepY = 0; open = -1; picking = true; press($('pickMode'), 'pickmode', 'pick'); press($('modes'), 'mode', m); save('mk-mode', m); view = m === 'mine' && !mine.src ? 'edit' : 'see'; drawViews(); drawSide(); setView(view); draw({ play: 'all' }); }
+function setMode(m) { mode = m; spotAt = null; at = -1; tab = m === 'mine' ? 'edit' : 'add'; keepY = 0; open = -1; picking = true; press($('pickMode'), 'pickmode', 'pick'); press($('modes'), 'mode', m); save('mk-mode', m); view = m === 'mine' && !mine.src ? 'edit' : 'see'; drawViews(); drawSide(); setView(view); draw({ play: 'all' }); }
 small.addEventListener('change', () => { drawViews(); setView(view); fit(); });
 const tabs = (b0, key, f) => $(b0).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press($(b0), key, b.dataset[key]); f(b.dataset[key]); } });
 tabs('modes', 'mode', setMode);
@@ -890,12 +1037,18 @@ tabs('sizes', 'size', v => { size = v; fit(); });
 tabs('pickMode', 'pickmode', v => { picking = v === 'pick'; drawTip(); draw(picking ? {} : { play: 'all' }); });
 $('again').addEventListener('click', () => draw({ play: 'all' }));
 /* First-visit hint; gone once you have dragged or clicked */
-function drawTip() { $('tip').hidden = mode !== 'new' || !picking || !now.blocks.length || load('mk-tip', false); }
-function tipDone() { if (mode === 'new' && !load('mk-tip', false)) { save('mk-tip', true); drawTip(); } }
+function drawTip() { $('tip').hidden = !picking || !(mode === 'new' ? now.blocks.length : mine.src) || load('mk-tip', false); }
+function tipDone() { if (!load('mk-tip', false)) { save('mk-tip', true); drawTip(); } }
 $('tipNo').addEventListener('click', tipDone);
 
+/* Phones: only one “Done” at the bottom; it opens the three ways to take the page away */
+const showOut = on => { $('out').classList.toggle('open', on); $('doneBtn').setAttribute('aria-expanded', on); };
+$('doneBtn').addEventListener('click', () => showOut(!$('out').classList.contains('open')));
+document.addEventListener('click', e => { if (!e.target.closest('#doneBtn')) showOut(false); });
+addEventListener('blur', () => showOut(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('out').classList.contains('open')) { showOut(false); $('doneBtn').focus(); } });
 $('outAi').addEventListener('click', () => copy(mode === 'new' ? promptNew(now) : promptMine($('attach').checked), mode === 'new' && !now.about.trim() ? 'Copied. After pasting, fill in the part in [ ] about yourself' : 'The whole page is copied. Paste it to your AI'));
-const result = () => mode === 'new' ? pageOf(now) : htmlOf(applyMine(false));
+const result = () => mode === 'new' ? pageOf(now) : htmlOf(applyMine(false).d);
 const leftOver = () => { const n = mode === 'mine' ? mine.list.filter(c => c.how === 'ask').length : 0; return n ? `. ${n} left for your AI, not included` : ''; };
 $('outCode').addEventListener('click', () => copy(result(), 'Page code copied' + leftOver()));
 $('outFile').addEventListener('click', () => {
@@ -903,7 +1056,7 @@ $('outFile').addEventListener('click', () => {
   toast('Downloaded. Open my-page.html to see it' + leftOver());
 });
 
-if (mine.src) { const e = checkSrc(mine.src); if (e) mine = { src: '', list: [] }; else { const n = spots(parse(mine.src)).length; mine.list = mine.list.filter(c => c.n < n && (c.n >= 0 || c.how === 'ask')); } } else mine.list = [];
+if (mine.src) { const e = checkSrc(mine.src); if (e) mine = { src: '', list: [], ops: [], k: 0 }; else { const n = orig().all.length, ok = x => typeof x === 'string' || x < n; mine.list = mine.list.filter(c => ok(c.n) && (c.n !== -1 || ['ask', 'in'].includes(c.how))); mine.ops = mine.ops.filter(o => ok(o.n) && o.n !== -1); } } else { mine.list = []; mine.ops = []; }
 const first = mode === 'new' && !load('mk-new', null);
 if (first) now = fixNew({ theme: STARTS[0][1], blocks: STARTS[0][2] });
 setMode(location.hash === '#picks' ? 'new' : location.hash === '#mine' ? 'mine' : load('mk-mode', 'new') === 'mine' ? 'mine' : 'new');

@@ -238,14 +238,76 @@ dialog::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);bac
   #pauseBtn span{display:none}
 }
 @media (min-width:701px) and (max-width:900px){ .nav-links{gap:14px} .nav-in{gap:12px} .nav-tools{gap:3px} }
-@media (max-width:430px), (min-width:701px) and (max-width:800px){ :root:lang(en) .brand span{display:none} }
+@media (max-width:400px), (min-width:641px) and (max-width:800px){ :root:lang(en) .brand span{display:none} }
 .tray-make{display:grid;place-items:center;min-height:44px;padding:8px 16px;border-radius:999px;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
 .tray-make:hover{background:var(--fill)}
 @media (max-width:400px){ .nav-in{gap:8px} .nav-tools{gap:2px} }
-@media (max-width:375px){ .brand span{display:none} }
+@media (max-width:340px){ .brand span{display:none} }
 @media (max-width:430px){ .tray button,.tray-make{padding:8px 12px;font-size:14px} }
 @media (min-width:801px) and (max-width:1000px){ :root:lang(en) .nav-links{gap:16px} }
 
+/* 手機：一個畫面看得完重點，零件左右滑，不用一直往下捲 */
+@media (max-width:640px){
+  .hero{gap:22px;padding-block:26px 0}
+  .hero-title{font-size:38px}
+  .lead{margin-top:12px}
+  .find{margin-top:20px}
+  .hero .btns{margin-top:18px}
+  .hero.finding :is(.hero-title,.lead){display:none}
+  .hero.finding .find{margin-top:0}
+  .hero.finding+.sec{padding-top:26px}
+  .frog-stage{min-height:0;padding:18px 0 18px 18px}
+  .frog-host{flex:none;height:170px;min-height:0;margin-right:18px}
+  .sec{padding-block:48px 0}
+  .sec-head .btns{margin-top:18px;gap:8px}
+  .sec-head .pill{padding-inline:18px}
+  .sec .cats{margin-top:18px}
+  .tips{margin-top:52px}
+  #hints,.cats,.frog-moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  #hints,.cats{margin-inline:-20px;padding:4px 20px}
+  .frog-moves{padding:4px 18px 4px 0}
+  :is(#hints,.cats,.frog-moves,.tool-grid)::-webkit-scrollbar{display:none}
+  :is(#hints,.cats,.frog-moves) .chip{flex:none;min-height:40px}
+
+  .tool-grid:not(.mini){display:flex;gap:12px;margin:10px -20px 0;padding:8px 20px 30px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:20px}
+  .tool-grid:not(.mini) .tool-card{flex:0 0 min(86%,340px);scroll-snap-align:start}
+  .tool-grid:not(.mini) .tool-card:last-child:first-child{flex-basis:100%}
+  .more{margin-top:0}
+
+  .tool-grid.mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+  .mini+.more{margin-top:22px}
+  .mini .tool-card{position:relative;border-radius:20px;cursor:pointer}
+  .mini .stage,.mini .ux .stage{aspect-ratio:3/2;height:auto}
+  .mini .stage .host{inset:0 auto auto 0;width:360px;height:240px;transform-origin:0 0;transform:scale(var(--thumb,.47));pointer-events:none}
+  .mini :is(.tools,.vs-row,.label,.tool-body p,.acts .chip){display:none}
+  .mini .tool-body{flex-direction:row;align-items:flex-start;gap:4px;padding:10px 4px 10px 14px}
+  .mini .tool-body h3{flex:1;margin:0;padding-block:5px;font-size:15.5px;letter-spacing:0;line-height:1.4;overflow-wrap:anywhere}
+  .mini .acts{flex:none;margin:0;padding:0}
+  .mini .heart{flex:none}
+
+  /* 選單裡的暫停 */
+  .nav-links #pauseBtn{display:flex;align-items:center;justify-content:space-between;width:100%;height:auto;padding:12px 0;border-radius:0;background:none;color:var(--ink);font-size:17px;font-weight:400;text-align:left}
+  .nav-links #pauseBtn span{display:inline;order:-1}
+  .nav-links #pauseBtn::before{content:none}
+  .nav-links a:last-of-type{border-bottom:1px solid color-mix(in srgb, var(--line) 60%, transparent)}
+  .making .nav-links a:last-of-type{border-bottom:none}
+  .code{max-height:none}
+}
+/* 手機的零件介紹：整個螢幕都用上，上面換零件，下面拿走 */
+@media (max-width:600px), (max-height:500px) and (pointer:coarse){
+  #dlg{width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;box-shadow:none}
+  #dlg .pd{display:flex;flex-direction:column;height:100%;max-height:none;padding:0 18px}
+  #dlg .pd>*{flex:none}
+  #dlg .pd::before{content:"";flex:none;position:sticky;top:0;z-index:4;height:calc(58px + env(safe-area-inset-top,0px));margin:0 -18px 8px;border-bottom:1px solid var(--line);background:var(--card)}
+  #dlg .pd-close,#dlg .pd-step,#dlg #dPick{position:fixed;z-index:5;top:calc(8px + env(safe-area-inset-top,0px));margin:0}
+  #dlg .pd-close{right:14px;width:42px;height:42px}
+  #dlg .pd-step{left:8px}
+  #dlg #dPick{right:66px;min-height:42px;padding:8px 18px}
+  #dlg .pd-nav{bottom:0;flex-wrap:nowrap;margin:auto -18px 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+  #dlg .pd-nav .pill:not(#dPick){flex:1;width:auto;min-height:48px;padding-inline:10px}
+  #dlg .code{margin-bottom:20px}
+}
+@media (max-height:500px) and (pointer:coarse){ #dlg .stage.big{aspect-ratio:auto;height:210px} #dlg{border-radius:0} }
 /* 手機：按鈕看起來一樣大，可以按的範圍往外多一圈，至少 44px */
 @media (pointer:coarse){
   .chip,.heart,.icon-btn,.lang-btn,.seg button,.vs-row .tools button,.stage .tools button,.dots button,.brand,.tool-body h3 button{position:relative}

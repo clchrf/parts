@@ -195,10 +195,13 @@ ${pageOf(s)}
 }
 
 /* ---------- 改我的網頁 ---------- */
-let mine = { src: '', list: [], ...(() => { try { return JSON.parse(sessionStorage.getItem('mk-mine')) } catch { return null } })() };
-const WAYS = ['on', 'below', 'above', 'replace', 'ask'];
+let mine = { src: '', list: [], ops: [], k: 0, ...(() => { try { return JSON.parse(sessionStorage.getItem('mk-mine')) } catch { return null } })() };
+const WAYS = ['on', 'below', 'above', 'in', 'replace', 'ask'];
 let mode = 'new', picking = true, at = -1, warn = [];
-mine.src = str(mine.src); mine.list = (Array.isArray(mine.list) ? mine.list : []).filter(c => c && BY.has(c.id) && Number.isInteger(c.n) && WAYS.includes(c.how));
+/* 位置的代號：數字是原本網頁裡的第幾個，a 開頭是後來加進來的零件，-1 是整個網頁 */
+const isId = n => Number.isInteger(n) || /^a\d+$/.test(n), goodTo = to => (Array.isArray(to) ? to : []).filter(x => Array.isArray(x) && isId(x[0]) && ['below', 'above', 'in'].includes(x[1])).slice(0, 3);
+mine.src = str(mine.src); mine.list = (Array.isArray(mine.list) ? mine.list : []).filter(c => c && BY.has(c.id) && isId(c.n) && WAYS.includes(c.how)).map((c, i) => ({ ...c, k: c.k || i + 1, w: words(c.w), to: goodTo(c.to) }));
+mine.ops = (Array.isArray(mine.ops) ? mine.ops : []).filter(o => o && isId(o.n) && ['text', 'move', 'cut'].includes(o.do)); mine.k = Math.max(0, ...mine.list.map(c => c.k), ...mine.ops.map(o => o.k || 0));
 const DRESS = ['typewriter', 'char-rise', 'text-flow', 'text-shine', 'draw-line', 'scramble', 'text-fill', 'glitch', 'btn-sweep', 'link-line', 'btn-press', 'btn-ripple', 'btn-shine', 'border-spin', 'st-submit', 'sc-words', 'ty-dropcap', 'ty-quote', 'sh-bubble', 'sh-tape'];
 const VOID = /^(IMG|INPUT|BR|HR|VIDEO|IFRAME|SELECT|TEXTAREA|CANVAS|PICTURE|SVG)$/i;
 /* noscript 先收成註解，不然裡面的東西會跑到頁面上；輸出時再放回去 */
@@ -211,7 +214,7 @@ const labelOf = e => { const t = TAGS[e.localName] || '區塊', head = /^(header
 const nameIn = (all, e) => { const l = labelOf(e), same = all.filter(x => x.localName === e.localName && labelOf(x) === l); return same.length > 1 ? `${l}（第 ${same.indexOf(e) + 1} 個）` : l; };
 function selOf(e) {
   const d = e.ownerDocument, one = s => { try { return d.querySelectorAll(s).length === 1; } catch { return false; } };
-  if (e === d.body) return 'body';
+  if (!e || e === d.body) return 'body';
   if (e.id && one('#' + CSS.escape(e.id))) return '#' + CSS.escape(e.id);
   if (one(`body ${e.localName}`)) return e.localName;
   for (const c of e.classList) { const s = `${e.localName}.${CSS.escape(c)}`; if (one(s)) return s; }
@@ -240,13 +243,14 @@ function waysOf(it, e) {
   if (TOP.includes(it.id)) return ['ask'];
   return [...(['hover', 'text'].includes(it.c) ? ['ask'] : []), ...add, ...swap, 'ask'].filter((x, i, a) => a.indexOf(x) === i);
 }
-const WAY = { on: '用在這裡', below: '加在它下面', above: '加在它上面', replace: '換掉它', ask: '請 AI 照這樣改' };
+const WAY = { in: '放在這裡面', on: '用在這裡', below: '加在它下面', above: '加在它上面', replace: '換掉它', ask: '請 AI 照這樣改' };
 /* 這兩個是加在按鈕上的效果，按鈕原本的顏色和大小留著 */
 const OVER = ['btn-ripple', 'btn-shine'];
 const dressCss = it => OVER.includes(it.id) ? cssOf(it).replace(new RegExp(`(\\.${it.id} \\{)[^}]*`), '$1 position: relative; overflow: hidden ') : ['text', 'type', 'scroll'].includes(it.c) ? cssOf(it).replace(new RegExp(`(\\.${it.id} \\{)([^}]*)`), (m, a, b) => a + b.replace(/\s*font-size:[^;}]*;?/, '')) : cssOf(it);
 /* 照片用原本那一張時，示範的小尺寸放大到適合真的照片 */
 const photoCss = it => cssOf(it).replace(/width: (\d+)px; height: (\d+)px/, 'width: min(100%, 360px); height: auto; aspect-ratio: $1 / $2');
 const cssFor = c => { const it = BY.get(c.id); return c.how !== 'on' ? cssOf(it) : DRESS.includes(c.id) ? dressCss(it) : it.c === 'photo' ? photoCss(it) : cssOf(it); };
+const ROW_CSS = '/* 新加的一整塊：留白和置中 */\n.part-block { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: clamp(40px, 7vw, 84px) max(20px, (100% - 1080px) / 2) }';
 const HELP_BG = '/* 背景鋪在內容後面 */\n.has-back { position: relative; isolation: isolate }\n.has-back > .back { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; border-radius: inherit }';
 function sharedFor(list) {
   const its = [...new Set(list.map(c => BY.get(c.id)))].filter(it => !it.code), on = new Set(list.filter(c => c.how === 'on').map(c => c.id)), moving = its.filter(moves);
@@ -255,15 +259,16 @@ function sharedFor(list) {
 }
 /* 把一個零件用在一個地方，回傳那個地方變成什麼。預覽和給 AI 的指令都用這一段 */
 function put(d, c, e, pick) {
-  const it = BY.get(c.id), t = d.createElement('template'); t.innerHTML = partOf(it).html;
+  const it = BY.get(c.id), t = d.createElement('template'); t.innerHTML = withWords(partOf(it).html, { w: c.w || {} }, pick);
+  /* 有些零件不只一個東西，包起來才能一起移動 */
+  if (t.content.children.length > 1 && c.how !== 'on') { const box = d.createElement('div'); box.append(...t.content.childNodes); t.content.append(box); }
   const root = t.content.firstElementChild, k = kindOf(it);
   if (c.how === 'on' && k === 'move') e.classList.add('play-in', it.id);
   else if (c.how === 'on' && k === 'bg') { root.classList.add('back'); root.setAttribute('aria-hidden', 'true'); e.classList.add('has-back'); e.prepend(root); }
   else if (c.how === 'on' && it.c === 'photo') {
     const img = root.matches('img') ? root : root.querySelector('img');
     for (const a of e.attributes) if (a.name === 'class') img.classList.add(...e.classList); else if (!/^(style|width|height|data-mk)$/.test(a.name)) img.setAttribute(a.name, a.value);
-    if (pick) root.setAttribute('data-mk', c.n);
-    e.replaceWith(root); return root;
+        e.replaceWith(root); return root;
   } else if (c.how === 'on') {
     if (!onlyClass(it)) {
       const words = e.textContent.replace(/\s+/g, ' ').trim(), w = d.createTreeWalker(root, 4); let n; while ((n = w.nextNode())) if (n.data.trim()) { n.data = words; break; }
@@ -272,77 +277,184 @@ function put(d, c, e, pick) {
     }
     e.classList.add(...root.classList);
   } else if (c.how === 'replace') { if (/^(li|td|th)$/.test(e.localName)) e.replaceChildren(t.content); else { e.replaceWith(t.content); return root; } }
+  else if (c.how === 'in') { e.append(t.content); return root; }
   else {
     const up = c.how === 'above', box = tight(e);
     if (!box && /^(td|th)$/.test(e.localName)) e[up ? 'prepend' : 'append'](t.content);
-    else if (!box && e.localName === 'li') { const li = d.createElement('li'); li.append(t.content); e[up ? 'before' : 'after'](li); }
+    else if (!box && e.localName === 'li') { const li = d.createElement('li'); li.append(t.content); e[up ? 'before' : 'after'](li); return li; }
     else (box || (CELLS.test(e.localName) && e.closest('table,select,dl,details,picture,video')) || e)[up ? 'before' : 'after'](t.content);
+    return root;
   }
   return e;
 }
-const inside = (all, c, n) => !!all[c.n] && !!all[n] && all[c.n].contains(all[n]);
-function tidy() {
-  const all = spots(parse(mine.src)), n = mine.list.length;
-  for (const c of mine.list.filter(c => c.how === 'replace')) if (mine.list.includes(c)) mine.list = mine.list.filter(x => x === c || !inside(all, c, x.n));
-  if (n > mine.list.length) toast(`這裡整個換掉了，裡面原本的 ${n - mine.list.length} 個改動也一起拿掉`);
+/* 原本的網頁只讀一次，後面都拿來對照 */
+let origOf = null, curOf = null;
+const orig = () => { if (origOf?.src !== mine.src) { const d = parse(mine.src), all = spots(d); origOf = { src: mine.src, d, all, at: new Map(all.map((e, i) => [e, i])) }; } return origOf; };
+/* 現在改成什麼樣子 */
+const cur = () => { const key = mine.src.length + JSON.stringify([mine.list, mine.ops]); if (curOf?.key !== key || curOf.src !== mine.src) curOf = { key, src: mine.src, ...applyMine(true) }; return curOf; };
+const partAt = n => typeof n === 'string' ? mine.list.find(c => 'a' + c.k === n) : mine.list.find(c => c.n === n && c.how === 'replace');
+const nameAt = n => { const p = partAt(n); return p ? `新加的「${BY.get(p.id).n}」` : n === -1 ? '整個網頁' : orig().all[n] ? nameIn(orig().all, orig().all[n]) : ''; };
+/* 整個拿掉或換掉的時候，裡面原本的改動也一起收掉 */
+function tidy(n) {
+  const e = cur().el.get(n), into = x => x !== n && e && cur().el.get(x) && e.contains(cur().el.get(x)), was = mine.list.length;
+  mine.list = mine.list.filter(c => !((['on', 'ask', 'replace'].includes(c.how) && (into(c.n) || (c.n === n && c.how !== 'replace'))) || into('a' + c.k)));
+  mine.ops = mine.ops.filter(o => o.do === 'move' || !(into(o.n) || (o.n === n && o.do === 'text')));
+  return was - mine.list.length;
 }
+/* 改過的字放回原本的標籤裡，連結和粗體都留著 */
+function writeIn(d, el, e, tree) {
+  const used = new Set(), make = list => (Array.isArray(list) ? list : []).flatMap(x => {
+    if (x === 0) return [d.createElement('br')]; if (typeof x === 'string') return [x]; if (!Array.isArray(x)) return [];
+    let k = el.get(x[0]); if (!k || !e.contains(k) || k === e) return make(x.slice(1)); if (used.has(k)) k = k.cloneNode(false); used.add(k);
+    if (k.localName === 'svg' || VOID.test(k.localName) || !(k.textContent.trim() || x.length > 1)) return [k]; const inner = make(x.slice(1)); k.replaceChildren(...inner); return [k];
+  });
+  const kids = make(tree); e.replaceChildren(...kids);
+}
+/* 原本的標籤之間有空白的，移動之後也留一個，並排的按鈕才不會黏在一起 */
+const isRow = (p, me) => /^(body|main)$/.test(p.localName) || [...p.children].some(x => x !== me && /^(section|header|footer)$/.test(x.localName));
+const airy = e => { const p = e.parentNode; if (![...p.childNodes].some(n => n.nodeType === 3 && !n.data.trim())) return; if (e.previousSibling?.nodeType === 1) e.before('\n'); if (e.nextSibling?.nodeType === 1) e.after('\n'); };
 function applyMine(pick) {
-  const d = parse(mine.src), all = spots(d);
-  if (pick) { all.forEach((e, i) => e.setAttribute('data-mk', i)); d.body.setAttribute('data-mk', -1); }
-  /* 先換外觀，再加動作和背景，接著加上下的東西，最後才換掉，才不會互相蓋掉 */
-  const step = c => { const k = kindOf(BY.get(c.id)); return c.how === 'replace' ? 4 : c.how !== 'on' ? 3 : k === 'bg' ? 2 : k === 'move' ? 1 : 0; };
-  const jobs = mine.list.filter(c => all[c.n] && c.how !== 'ask').sort((a, b) => step(a) - step(b)).map(c => [c]);
-  jobs.forEach(([c]) => { all[c.n] = put(d, c, all[c.n], pick); });
-  const its = [...new Set(jobs.map(([c]) => c.id))];
+  const d = parse(mine.src), all = spots(d), el = new Map([[-1, d.body]]); all.forEach((e, i) => { el.set(i, e); if (pick) e.setAttribute('data-mk', i); }); if (pick) d.body.setAttribute('data-mk', -1);
+  const has = e => e && d.body.contains(e), mark = (n, e) => { el.set(n, e); if (pick) e.setAttribute('data-mk', n); }, used = [], inTurn = (a, b) => a.k - b.k;
+  mine.ops.filter(o => o.do === 'text' && has(el.get(o.n))).sort(inTurn).forEach(o => writeIn(d, el, el.get(o.n), o.tree));
+  /* 先換外觀，再加動作和背景，接著照順序加東西、移動、拿掉，才不會互相蓋掉 */
+  const step = c => { const k = kindOf(BY.get(c.id)); return k === 'bg' ? 2 : k === 'move' ? 1 : 0; };
+  mine.list.filter(c => c.how === 'on' && has(el.get(c.n))).sort((a, b) => step(a) - step(b) || inTurn(a, b)).forEach(c => { mark(c.n, put(d, c, el.get(c.n), pick)); used.push(c); });
+  [...mine.list.filter(c => !['on', 'ask'].includes(c.how)), ...mine.ops.filter(o => o.do !== 'text')].sort(inTurn).forEach(o => {
+    const e = el.get(o.n);
+    if (o.do === 'cut') { if (has(e) && e !== d.body) e.remove(); return; }
+    if (o.do === 'move') {
+      if (!has(e) || e === d.body) return; const to = goodTo(o.to).find(([r]) => has(el.get(r)) && !e.contains(el.get(r))); if (!to) return;
+      const r = el.get(to[0]); if (to[1] !== 'in' && r === d.body) return; if (to[1] === 'in') r.append(e); else r[to[1] === 'above' ? 'before' : 'after'](e); airy(e); return;
+    }
+    if (o.how === 'replace') { if (has(e) && e !== d.body) { mark(o.n, put(d, o, e, pick)); used.push(o); } return; }
+    const to = [[o.n, o.how], ...(o.to || [])].find(([r, how]) => has(el.get(r)) && (how === 'in' || r !== -1)); if (!to) return;
+    let e2 = put(d, { ...o, how: to[1] }, el.get(to[0]), pick);
+    /* 放在整塊和整塊中間的，留白和置中也一起給 */
+    if (!WIDE.includes(o.id) && !TOP.includes(o.id) && isRow(e2.parentElement, e2)) { const w = d.createElement('section'); w.className = 'part-block'; e2.replaceWith(w); w.append(e2); e2 = w; }
+    mark('a' + o.k, e2); used.push(o);
+  });
+  const its = [...new Set(used.map(c => c.id))];
   if (its.length) {
-    const list = jobs.map(([c]) => c), css = [sharedFor(list), ...its.map(id => `/* ${BY.get(id).n} */\n${cssFor(list.find(c => c.id === id))}`)].filter(Boolean).join('\n\n');
+    const css = [sharedFor(used), d.querySelector('.part-block') && ROW_CSS, ...its.map(id => `/* ${BY.get(id).n} */\n${cssFor(used.find(c => c.id === id))}`)].filter(Boolean).join('\n\n');
     const st = d.createElement('style'); st.textContent = `\n${css}\n`; d.head.append(st);
-    const js = [...its.map(id => scriptsOf(BY.get(id), list.filter(c => c.id === id).length)), list.some(c => BY.get(c.id).tile) && PLAY_JS].filter(Boolean).join('\n\n');
+    const js = [...its.map(id => scriptsOf(BY.get(id), used.filter(c => c.id === id).length)), used.some(c => BY.get(c.id).tile) && PLAY_JS].filter(Boolean).join('\n\n');
     if (js && !pick) { const sc = d.createElement('script'); sc.textContent = `\n${js}\n`; d.body.append(sc); }
   }
-  return d;
+  return { d, el };
 }
 const htmlOf = d => (d.doctype || !/<html[\s>]/i.test(mine.src) ? `${d.doctype ? new XMLSerializer().serializeToString(d.doctype) : '<!DOCTYPE html>'}\n` : '') + d.documentElement.outerHTML.replace(/<!--ns:([^>]*)-->/g, (m, x) => decodeURIComponent(x));
 const fence = t => '`'.repeat(Math.max(3, ...(t.match(/`+/g) || []).map(x => x.length + 1)));
-const placeOf = (c, d = parse(mine.src)) => { const all = spots(d), e = all[c.n]; return e ? { e, name: nameIn(all, e), sel: selOf(e), open: snip(e.cloneNode(false).outerHTML.replace(/<\/[^>]+>$/, ''), 160) } : null; };
+const placeOf = c => { const { all } = orig(), e = all[c.n]; return e ? { e, name: nameIn(all, e), sel: selOf(e), open: snip(e.cloneNode(false).outerHTML.replace(/<\/[^>]+>$/, ''), 160) } : null; };
 const DO = {
   move: '讓這個地方照這個方式動。加上 class 就好，原本的排版和大小不要變。', bg: '鋪在這個地方的後面當背景，前面的字一定要看得清楚。', photo: '照片用原本這一張，只換呈現的方式。', dress: '文字保持原本的，只換成這個樣子。',
-  below: '加在它的下面，原本的東西留著。內容換成我網頁用得到的。', above: '加在它的上面，原本的東西留著。內容換成我網頁用得到的。', replace: '用這個取代它，但把原本的文字、連結和照片放進來。', ask: '照這個做法改這裡，外觀配合我網頁現有的樣子。'
+  below: '加在它的下面，原本的東西留著。內容換成我網頁用得到的。', above: '加在它的上面，原本的東西留著。內容換成我網頁用得到的。', replace: '用這個取代它，但把原本的文字、連結和照片放進來。', ask: '照這個做法改這裡，外觀配合我網頁現有的樣子。', in: '放在它的裡面。內容換成我網頁用得到的。'
 };
 const doOf = c => { const it = BY.get(c.id), k = kindOf(it); return k === 'color' ? COLOR_NOTE : k === 'ease' ? EASE_NOTE : c.how === 'on' ? DO[k === 'move' ? 'move' : k === 'bg' ? 'bg' : it.c === 'photo' ? 'photo' : 'dress'] : DO[c.how]; };
 const hasCsp = d => !!d.querySelector('meta[http-equiv="Content-Security-Policy" i]');
+/* ---------- 改字、移動、拿掉，最後變成什麼 ---------- */
+const idIn = e => e?.dataset?.mk == null ? null : /^-?\d+$/.test(e.dataset.mk) ? +e.dataset.mk : e.dataset.mk, idKids = p => [...p.children].map(idIn).filter(x => x != null);
+/* 現在排在誰的旁邊 */
+function besideOf(e) {
+  let p = e.previousElementSibling, n = e.nextElementSibling; while (p && idIn(p) == null) p = p.previousElementSibling; while (n && idIn(n) == null) n = n.nextElementSibling;
+  return p ? { id: idIn(p), how: 'below' } : n ? { id: idIn(n), how: 'above' } : { id: idIn(e.parentElement) ?? -1, how: 'in' };
+}
+function hasMoved(n) {
+  const { all, at, d } = orig(), { el } = cur(), e = el.get(n), p0 = all[n]?.parentElement; if (!p0 || !e?.parentElement) return false;
+  const was = p0 === d.body ? -1 : at.get(p0); if (idIn(e.parentElement) !== was) return true;
+  const a = [...p0.children].map(x => at.get(x)).filter(x => x != null && el.get(x)?.parentElement === e.parentElement), b = idKids(e.parentElement).filter(x => a.includes(x));
+  return a[a.indexOf(n) - 1] !== b[b.indexOf(n) - 1];
+}
+function textNow(n) {
+  const { all, at } = orig(), e = all[n].cloneNode(true), map = new Map([...all[n].querySelectorAll('*')].map((x, i) => [at.get(x), e.querySelectorAll('*')[i]])), o = mine.ops.findLast(o => o.do === 'text' && o.n === n); writeIn(e.ownerDocument, map, e, o.tree); return e;
+}
+/* 移來移去又回到原位的不算 */
+const edits = () => { const { d, el } = cur(), here = n => d.body.contains(el.get(n)), seen = new Set(); return mine.ops.filter(o => Number.isInteger(o.n) && orig().all[o.n] && (o.do === 'cut' || here(o.n)) && (o.do !== 'move' || (hasMoved(o.n) && !seen.has(o.n) && seen.add(o.n)))); };
+const countMine = () => mine.list.length + edits().length;
+const refOf = n => Number.isInteger(n) && n >= 0 ? `${nameAt(n)}（\`${selOf(orig().all[n])}\`）` : nameAt(n), SIDE = { below: '的下面', above: '的上面', in: '的裡面' };
+function editText(o) {
+  if (o.do === 'cut') return '拿掉：整個拿掉，不要留下空位。';
+  if (o.do === 'text') return `改字，改成這樣：\n\`\`\`html\n${textNow(o.n).outerHTML}\n\`\`\``;
+  const e = cur().el.get(o.n), b = besideOf(e), line = idKids(e.parentElement);
+  return `移動：移到${refOf(b.id)}${SIDE[b.how]}。${line.length > 1 && line.length < 13 ? ['', `這一層最後的順序：${line.map(nameAt).join(' → ')}`].join('\n') : ''}`;
+}
 function promptMine(attach) {
-  const d = parse(mine.src), shared = sharedFor(mine.list), done = new Set(), sameName = [...new Set(mine.list.map(c => c.id))].filter(id => d.querySelector('.' + id) || [...d.querySelectorAll('style')].some(e => new RegExp(`\\.${id}(?![\\w-])`).test(e.textContent))).map(id => '.' + id);
-  return `請幫我改網頁，一共 ${mine.list.length} 個地方。每一個都要改到，沒有寫到的地方請完全不要動。
-
-${mine.list.map((c, i) => {
-    const it = BY.get(c.id), p = placeOf(c, d), again = done.has(c.id); done.add(c.id);
-    const whole = kindOf(it) === 'color' || kindOf(it) === 'rule', k = kindOf(it);
+  const d = orig().d, shared = sharedFor(mine.list), done = new Set(), did = edits(), sameName = [...new Set(mine.list.map(c => c.id))].filter(id => d.querySelector('.' + id) || [...d.querySelectorAll('style')].some(e => new RegExp(`\\.${id}(?![\\w-])`).test(e.textContent))).map(id => '.' + id), tiles = mine.list.some(c => BY.get(c.id).tile);
+  const spotLine = n => { const p = placeOf({ n }); return p ? `位置：\`${p.sel}\`，開頭是 \`${p.open}\`\n` : ''; };
+  return `請幫我改網頁，一共 ${did.length + mine.list.length} 個地方。每一個都要改到，沒有寫到的地方請完全不要動。
+${did.length ? '「位置」寫的都是改之前的網頁，請先全部找到，再開始改。' + '\n' : ''}
+${[...did.map((o, i) => `## ${i + 1}. ${nameAt(o.n)}\n${spotLine(o.n)}${editText(o)}`), ...mine.list.map((c, i) => {
+    const it = BY.get(c.id), k = kindOf(it), whole = k === 'color' || k === 'rule' || c.n === -1 && c.how === 'ask', again = done.has(c.id), own = Object.values(c.w || {}); done.add(c.id);
+    /* 加進來的零件，寫它最後排在誰旁邊 */
+    const now = !['on', 'ask', 'replace'].includes(c.how) && cur().el.get('a' + c.k), b = now && cur().d.body.contains(now) ? besideOf(now) : { id: c.n, how: c.how }, p = placeOf({ n: b.id });
     /* 直接寫出改好的樣子，不用再猜哪些字是示範 */
-    const h = c.how !== 'on' || k === 'bg' ? partOf(it).html : k === 'move' ? '' : put(parse(''), c, p.e.cloneNode(true)).outerHTML;
-    return `## ${i + 1}. ${whole ? '整個網頁' : p.name}
-${whole ? '' : `位置：\`${p.sel}\`，開頭是 \`${p.open}\`\n`}要用的零件：${nameOf(it)}，${lookOf(it)}
-怎麼用：${doOf(c)}
-${it.say ? it.do.map(s => '- ' + s).join('\n') + '\n' : ''}${again ? '程式碼和前面同一個零件一樣，不用重複放。' : `\`\`\`html\n${joinCode({ html: h, css: cssFor(c), js: scriptsOf(it, mine.list.filter(x => x.id === c.id && x.how !== 'ask').length) })}\n\`\`\``}`;
-  }).join('\n\n')}
-${shared || mine.list.some(c => BY.get(c.id).tile) ? `
+    const row = now && now.matches('.part-block'), part = withWords(partOf(it).html, { w: c.w || {} }), h = c.how !== 'on' || k === 'bg' ? row ? `<section class="part-block">\n${part}\n</section>` : part : k === 'move' || !p ? '' : put(parse(''), c, p.e.cloneNode(true)).outerHTML;
+    return `## ${did.length + i + 1}. ${whole ? '整個網頁' : nameAt(b.id)}
+${whole ? '' : spotLine(b.id)}要用的零件：${nameOf(it)}，${lookOf(it)}
+怎麼用：${doOf({ ...c, how: b.how })}
+${own.length ? `這些字是我自己寫的，請照著用：${own.map(t => `「${t.replace(/\n/g, ' / ')}」`).join('、')}\n` : ''}${it.say ? it.do.map(s => '- ' + s).join('\n') + '\n' : ''}${again && !own.length ? '程式碼和前面同一個零件一樣，不用重複放。' : `\`\`\`html\n${joinCode({ html: h, css: [row && ROW_CSS, cssFor(c)].filter(Boolean).join('\n\n'), js: scriptsOf(it, mine.list.filter(x => x.id === c.id && x.how !== 'ask').length) })}\n\`\`\``}`;
+  })].join('\n\n')}
+${shared || tiles ? `
 ## 上面會共用的部分，整個網頁放一次就好
 \`\`\`html
-${joinCode({ css: shared, js: mine.list.some(c => BY.get(c.id).tile) ? PLAY_JS.replace('.play-in', mine.list.filter(c => BY.get(c.id).tile).map(c => '.' + c.id).filter((x, i, a) => a.indexOf(x) === i).join(', ')) : '' })}
+${joinCode({ css: shared, js: tiles ? PLAY_JS.replace('.play-in', mine.list.filter(c => BY.get(c.id).tile).map(c => '.' + c.id).filter((x, i, a) => a.indexOf(x) === i).join(', ')) : '' })}
 \`\`\`
 ` : ''}
 注意：
-- class 名稱可以改，但不要影響網頁其他地方。
+${mine.list.length ? `- class 名稱可以改，但不要影響網頁其他地方。
 - 示範的文字和數字換成我網頁裡的內容，沒有的先標「待補」，不要自己編。還沒有的照片先留著示範圖。
 - 請保留「減少動態效果」的設定，手機上也要好讀。
-${sameName.length ? `- 我的網頁已經有同名的 class（${sameName.join('、')}），新加的請換一個名字。\n` : ''}${hasCsp(d) ? '- 我的網頁有安全設定（CSP），請讓新加的樣式和程式可以正常使用，但不要把整個設定關掉。\n' : ''}
+` : `- 只改上面寫的地方，原本的樣式和程式都要照常可以用。
+`}${sameName.length ? `- 我的網頁已經有同名的 class（${sameName.join('、')}），新加的請換一個名字。\n` : ''}${hasCsp(d) && mine.list.length ? '- 我的網頁有安全設定（CSP），請讓新加的樣式和程式可以正常使用，但不要把整個設定關掉。\n' : ''}
 ${attach ? `這是我現在的網頁，請給我改好之後的完整 HTML：\n${fence(mine.src)}html\n${mine.src.trim()}\n${fence(mine.src)}` : '請直接在我的檔案裡改。改完之後，用簡單的話告訴我每個地方改了什麼。'}`;
+}
+
+/* ---------- 網頁用到的其他檔案 ----------
+   樣式和圖片放在別的檔案時，請使用者一起加進來。只用在預覽，輸出的網頁不變 */
+let files = new Map();
+const LOCAL = u => !!u && !/^(\w+:|\/\/|#)/.test(u.trim()), baseOf = d => { const u = d.querySelector('base[href]')?.getAttribute('href') || d.querySelector('link[rel=canonical]')?.getAttribute('href') || d.querySelector('meta[property="og:url"]')?.getAttribute('content') || ''; return /^https?:\/\//.test(u) ? u : ''; };
+const clean = u => { try { u = decodeURIComponent(u); } catch { /* 網址寫得不標準就照原樣 */ } return u.split(/[?#]/)[0].replace(/^(\.{0,2}\/)+/, '').toLowerCase(); };
+const fileOf = u => { const k = clean(u); if (!k) return null; if (files.has(k)) return files.get(k); const last = k.split('/').pop(); let hit = null; for (const [p, f] of files) { if (p.endsWith('/' + k)) return f; if (p.split('/').pop() === last) hit = f; } return hit; };
+const URLS = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
+function wanted(d) {
+  if (baseOf(d)) return []; const out = new Set(), add = u => { if (LOCAL(u) && !fileOf(u)) out.add(clean(u)); };
+  d.querySelectorAll('link[rel~=stylesheet][href]').forEach(e => add(e.getAttribute('href'))); d.querySelectorAll('img[src],source[src],video[src]').forEach(e => add(e.getAttribute('src'))); d.querySelectorAll('style').forEach(e => { for (const m of e.textContent.matchAll(URLS)) add(m[2]); });
+  for (const f of files.values()) if (f.css) for (const m of f.css.matchAll(URLS)) if (!/\.(woff2?|ttf|otf|eot)/i.test(m[2])) add(m[2]);
+  out.delete(''); return [...out];
+}
+function dressUp(d) {
+  const base = baseOf(d), full = u => { try { return new URL(u, base).href; } catch { return u; } }, to = u => LOCAL(u) ? fileOf(u)?.url || (base ? full(u) : u) : u, inCss = t => t.replace(URLS, (m, q, u) => LOCAL(u) ? `url("${to(u)}")` : m);
+  d.querySelectorAll('link[rel~=stylesheet][href]').forEach(e => { const u = e.getAttribute('href'), f = LOCAL(u) && fileOf(u); if (f?.css != null) { const s = d.createElement('style'); if (e.media) s.media = e.media; s.textContent = inCss(f.css); e.replaceWith(s); } else if (LOCAL(u) && base) e.setAttribute('href', full(u)); });
+  d.querySelectorAll('style').forEach(e => { if (e.textContent.includes('url(')) e.textContent = inCss(e.textContent); }); d.querySelectorAll('[style*="url("]').forEach(e => e.setAttribute('style', inCss(e.getAttribute('style'))));
+  d.querySelectorAll('img[src],source[src],video[src],video[poster]').forEach(e => { for (const a of ['src', 'poster']) if (e.hasAttribute(a) && LOCAL(e.getAttribute(a))) e.setAttribute(a, to(e.getAttribute(a))); });
+  d.querySelectorAll('[srcset]').forEach(e => { if (e.getAttribute('srcset').split(',').some(x => LOCAL(x.trim().split(/\s/)[0]))) { if (base) e.setAttribute('srcset', e.getAttribute('srcset').split(',').map(x => { const [u, ...r] = x.trim().split(/\s+/); return [LOCAL(u) ? full(u) : u, ...r].join(' '); }).join(', ')); else e.removeAttribute('srcset'); } });
+  d.querySelectorAll('script[src]').forEach(e => { const u = e.getAttribute('src'); if (!LOCAL(u)) return; const f = fileOf(u); if (f?.js != null) { e.removeAttribute('src'); e.textContent = f.js.replace(/<\/script/gi, '<\\/script'); } else if (base) e.setAttribute('src', full(u)); });
+}
+const readAs = (f, how) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r[how](f); });
+/* 一次可以給好幾個檔案，或整個資料夾 */
+async function takeFiles(list) {
+  const pages = []; let n = 0;
+  for (const [path, f] of list) {
+    if (/(^|\/)(node_modules|\.git)\//.test(path) || f.size > 2e7) continue; const key = path.replace(/^\.?\//, '').toLowerCase();
+    if (/\.html?$/i.test(path)) pages.push([path, f]);
+    else if (/\.css$/i.test(path)) { files.set(key, { css: await f.text() }); n++; } else if (/\.m?js$/i.test(path)) { files.set(key, { js: await f.text() }); n++; }
+    else if (/\.(png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp4|webm)$/i.test(path)) { files.set(key, { url: await readAs(f, 'readAsDataURL') }); n++; }
+  }
+  /* 已經在改的時候再加檔案，只補圖片和樣式，不會把改到一半的蓋掉 */
+  if (mine.src && n) { drawMine(); draw(); return toast(`加進 ${n} 個檔案了`); }
+  if (!pages.length) { const t = '裡面沒有 HTML 檔。'; if (!mine.src) $('srcErr').textContent = t; return toast(t); }
+  if (mine.src) return toast('要改另一個網頁，請先按「換一個網頁」');
+  pages.sort((a, b) => a[0].split('/').length - b[0].split('/').length || /index\.html?$/i.test(b[0]) - /index\.html?$/i.test(a[0])); $('src').value = await pages[0][1].text(); startMine($('src').value, true);
+}
+async function fromDrop(items) {
+  const out = [], walk = async (en, at) => { if (out.length > 400) return; if (en.isFile) out.push([at + en.name, await new Promise((ok, no) => en.file(ok, no))]); else if (!/^(node_modules|\.git)$/.test(en.name)) { const r = en.createReader(); for (;;) { const some = await new Promise((ok, no) => r.readEntries(ok, no)); if (!some.length) break; for (const x of some) await walk(x, at + en.name + '/'); } } };
+  for (const en of [...items].map(i => i.webkitGetAsEntry?.()).filter(Boolean)) await walk(en, ''); return out;
 }
 
 /* ---------- 預覽 ---------- */
 let keepY = 0, size = 'wide', drawT, putT;
 /* quiet：重畫時不要整頁的出場動作又跑一次，只讓剛改的那一塊動 */
-const BRIDGE = (y, quiet) => `${quiet == null ? '' : `<style>[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-in{animation:none!important}[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-wait{visibility:visible!important}</style>`}<script>(() => {
+const BRIDGE = (y, quiet, slow) => `${quiet == null ? '' : `<style>[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-in{animation:none!important}[data-b]${quiet < 0 ? '' : `:not([data-b="${quiet}"])`} .play-wait{visibility:visible!important}</style>`}<script>(() => {
   /* 只捲預覽，不要連外面的頁面一起捲 */
   const to = e => scrollTo({ top: e.getBoundingClientRect().top + scrollY, behavior: 'smooth' }), say = m => parent.postMessage(m, '*');
   addEventListener('submit', e => e.preventDefault());
@@ -350,17 +462,11 @@ const BRIDGE = (y, quiet) => `${quiet == null ? '' : `<style>[data-b]${quiet < 0
   addEventListener('scroll', () => say({ y: scrollY }), { passive: true });
   scrollTo(0, ${y});
   let told; const ready = () => { if (!told) { told = 1; say({ ready: 1 }); } };
-  requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(ready, 150);
+  ${slow ? '' : 'requestAnimationFrame(() => requestAnimationFrame(ready));'} setTimeout(ready, ${slow ? 1500 : 150});
 })()<\/script>`;
-const PICKER = `<style>[data-mk]{cursor:pointer!important}.mk-over{outline:3px solid #0a84ff!important;outline-offset:2px!important}.mk-on{outline:4px solid #ff6b00!important;outline-offset:2px!important}</style><script>(() => {
-  const near = t => t.closest && t.closest('[data-mk]:not(body)'); let over;
-  const lit = e => { if (over) over.classList.remove('mk-over'); over = e; if (e) e.classList.add('mk-over'); };
-  addEventListener('pointerover', e => lit(near(e.target)));
-  addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); const t = near(e.target); if (t) parent.postMessage({ pick: +t.dataset.mk }, '*'); }, true);
-  const mark = (n, move) => { document.querySelectorAll('.mk-on').forEach(x => x.classList.remove('mk-on')); const t = document.querySelector('[data-mk="' + n + '"]:not(body)'); if (t) { t.classList.add('mk-on'); if (move) { const r = t.getBoundingClientRect(); scrollTo({ top: r.top + scrollY - Math.max(20, (innerHeight - r.height) / 2), behavior: 'instant' }); } } };
-  addEventListener('message', e => { if (e.source === parent && e.data && 'mark' in e.data) mark(e.data.mark, e.data.move); });
-  mark(AT);
-})()<\/script>`;
+const HAND = o => `<style>${MINE_CSS}</style><script>const airy=${airy};(${onMine})(${JSON.stringify({ ...o, css: MINE_UI, tags: TAGS, names: Object.fromEntries(mine.list.map(c => [c.how === 'replace' ? c.n : 'a' + c.k, BY.get(c.id).n])), say: { ...SAY, big: '選大一點的範圍', block: '區塊' } }).replace(/</g, '\\u003c')})<\/script>`;
+/* 產生樣式和圖示的程式要留著，不然畫面會跑掉；其他的先停下來，才不會一邊改一邊動 */
+const STYLER = /tailwind|unocss|twind|lucide|feather|fontawesome|font-awesome|iconify|ionicons/i;
 const SAY = { up: '往上移', down: '往下移', set: '設定', cut: '拿掉', add: '在這裡加一個零件' };
 const ARRANGE = o => `<style>${ARRANGE_CSS}</style><script>(${onPage})(${JSON.stringify(now.blocks.map(b => { const it = BY.get(b.id); return { n: it.n, m: !pinned(b.id), p: canPair(b.id), u: !!stepOf(b.id, 'up'), d: !!stepOf(b.id, 'down'), x: takes(b), w: wordsOf(b) }; })).replace(/</g, '\\u003c')}, ${JSON.stringify(o)})<\/script>`;
 const tail = (doc, more) => { const i = Math.max(-1, ...[...doc.matchAll(/<\/body>/gi)].map(m => m.index)); return i < 0 ? doc + more : doc.slice(0, i) + more + doc.slice(i); };
@@ -371,7 +477,7 @@ let frame = box.insertBefore(newFrame(), box.firstChild), coming = null, busy = 
 const tell = m => frame.contentWindow?.postMessage(m, '*');
 function swap() {
   if (!coming || !ready || busy) return;
-  const old = frame, focus = document.activeElement === old; frame = coming; coming = null; old.removeAttribute('id'); frame.id = 'frame'; frame.classList.remove('under');
+  const old = frame, focus = document.activeElement === old; frame = coming; coming = null;$('wait').hidden = true; old.removeAttribute('id'); frame.id = 'frame'; frame.classList.remove('under');
   if (focus) frame.focus({ preventScroll: true }); setTimeout(() => old.remove(), 30);
 }
 /* to：畫好之後停在第幾塊；at：那一塊留在畫面的哪個高度；from：從拖著的樣子接回來；play：'all' 或第幾塊要重播 */
@@ -384,16 +490,16 @@ function draw(o = {}) {
     const pick = mode === 'mine' && picking, quiet = o.play === 'all' ? null : o.play ?? -1; let doc = '';
     if (mode === 'new') doc = now.blocks.length ? tail(pageOf(now, true), BRIDGE(keepY, picking ? quiet : null) + (picking ? ARRANGE({ sel: open, to: o.to ?? -1, at: o.at ?? null, from: o.from || null, u: 1 / scaleNow, say: SAY }) : '')) : '';
     else if (mine.src) {
-      const d = applyMine(pick);
+      const { d } = applyMine(pick); dressUp(d); d.querySelectorAll('meta[http-equiv]').forEach(e => { if (!/content-type|default-style/i.test(e.httpEquiv)) e.remove(); });
       if (pick) {
-        d.querySelectorAll('script,meta[http-equiv],base').forEach(e => e.remove());
+        d.querySelectorAll('script').forEach(e => { if (!/^(application\/(ld\+)?json|text\/(tailwindcss|template))$/.test(e.type) && !STYLER.test(e.src || e.textContent.slice(0, 3000))) e.remove(); }); d.querySelectorAll('base').forEach(e => e.remove()); d.querySelectorAll('details').forEach(e => { e.open = true; });
         d.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name); }));
       }
-      doc = tail(htmlOf(d), BRIDGE(keepY, null) + (pick ? PICKER.replace('AT', at) : ''));
+      doc = tail(htmlOf(d), (pick ? HAND({ sel: at, y: keepY, u: 1 / scaleNow, go: o.go ? 1 : 0 }) + BRIDGE(keepY, null, true) : BRIDGE(keepY, null)));
     }
     const page = doc || `<!DOCTYPE html><html lang="${html.lang}"><body style="display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;color:#6e6e73;font:${Math.round(18 / scaleNow)}px/1.6 sans-serif;text-align:center">${mode === 'new' ? '還是空的。到「加零件」挑一個，或先挑一種開頭。' : '貼上網頁之後，會顯示在這裡。'}</body></html>`;
-    coming?.remove(); ready = false; const f = coming = newFrame(); f.className = 'under'; f.srcdoc = page; box.insertBefore(f, frame); fit();
-    f.addEventListener('load', () => setTimeout(() => { if (f === coming) { ready = true; swap(); } }, 80));
+    coming?.remove(); ready = false; const f = coming = newFrame(); f.className = 'under'; f.srcdoc = page; box.insertBefore(f, frame); fit(); if (mode === 'mine' && doc) setTimeout(() => { if (f === coming) $('wait').hidden = false; }, 500);
+    f.addEventListener('load', () => setTimeout(() => { if (f === coming) { ready = true; swap(); } }, mode === 'mine' ? 160 : 80));
   });
   fit(); drawOut();
 }
@@ -410,11 +516,11 @@ addEventListener('message', e => {
   const m = e.data; if (!m || typeof m !== 'object') return;
   if (coming && e.source === coming.contentWindow) { if (m.ready) { ready = true; swap(); } return; }
   if (e.source !== frame.contentWindow) return;
+  showOut(false);
   if (typeof m.y === 'number') keepY = m.y;
-  if (Number.isInteger(m.pick) && mode === 'mine') aim(m.pick);
   if ('busy' in m) { busy = !!m.busy; if (busy) { tipDone(); $('toast').classList.remove('on'); } else swap(); }
   if (m.past === 'undo' || m.past === 'redo') travel(m.past);
-  if (mode !== 'new') return;
+  if (mode === 'mine') { if (picking) fromPage(m); return; }
   const at = i => Number.isInteger(i) ? now.blocks[i] : undefined, ref = at(m.ref);
   if ('move' in m) { const b = at(m.move); busy = false; if (!b || !ref || !moveTo(b.id, ref.id, m.where, { from: m.from })) tell({ back: 1 }); }
   if (at(m.step)) { const to = stepOf(at(m.step).id, m.way); if (to) moveTo(at(m.step).id, ...to, { at: m.at }); }
@@ -428,22 +534,22 @@ addEventListener('message', e => {
 });
 const showRow = () => { const li = $('rows').children[open]; if (li) li.scrollIntoView({ block: 'nearest' }); };
 function drawOut() {
-  const n = mode === 'new' ? now.blocks.length : mine.list.length;
+  const n = mode === 'new' ? now.blocks.length : mine.src ? countMine() : 0;
   $('out').hidden = !n;
 }
 
 /* ---------- 復原 ---------- */
-const past = { new: [], mine: [] }, ahead = { new: [], mine: [] }, stateNow = () => JSON.stringify(mode === 'new' ? now : mine);
+const past = { new: [], mine: [] }, ahead = { new: [], mine: [] }, stateNow = () => JSON.stringify(mode === 'new' ? now : { list: mine.list, ops: mine.ops, k: mine.k });
 const keep = () => { if (mode === 'new') save('mk-new', now); else try { sessionStorage.setItem('mk-mine', JSON.stringify(mine)); } catch { /* 網頁太大就不記了 */ } };
 const remember = () => { const p = past[mode]; p.push(stateNow()); if (p.length > 60) p.shift(); ahead[mode] = []; };
 function change(f, o) {
-  remember(); f(); if (mode === 'new') now.blocks = inOrder(now.blocks); keep(); drawSide(); draw(typeof o === 'function' ? o() : o);
+  remember(); f(); if (mode === 'new') now.blocks = inOrder(now.blocks); keep(); drawSide(); if (o?.live) drawOut(); else draw(typeof o === 'function' ? o() : o);
 }
 function travel(way) {
   const [a, b] = way === 'undo' ? [past, ahead] : [ahead, past], s = a[mode].pop();
   if (!s) return;
   b[mode].push(stateNow()); const was = now.blocks[open]?.id;
-  if (mode === 'new') { now = { ...JSON.parse(s), about: now.about }; open = was ? whereIs(was) : -1; } else { mine = JSON.parse(s); at = -1; }
+  if (mode === 'new') { now = { ...JSON.parse(s), about: now.about }; open = was ? whereIs(was) : -1; } else { mine = { ...mine, ...JSON.parse(s) }; if (!cur().d.body.contains(cur().el.get(at))) at = -1; }
   keep(); drawSide(); draw(); $('say').textContent = way === 'undo' ? '回到上一步了' : '重做了';
 }
 $('undoBtn').addEventListener('click', () => travel('undo')); $('redoBtn').addEventListener('click', () => travel('redo'));
@@ -663,47 +769,85 @@ const TIPS = [
   [/^(nav|header)$/, ['sc-shrink', 'burger', 'ux-here', 'fade-down']], [/^(ul|ol|li|table|tr|td|th|tbody)$/, ['fade-up', 'bl-cards', 'op-accordion', 'ux-scan', 'ux-group']],
   [/^footer$/, ['bl-cta', 'sh-wave', 'ux-next']], [/./, ['fade-up', 'bg-mesh', 'bg-paper', 'bl-cards', 'bl-quote', 'sh-wave', 'ux-scan']]
 ];
-function aim(n) {
-  at = n; drawMine();
-  tell({ mark: n });
-  if (small.matches) { setView('edit'); $('target').scrollIntoView({ block: 'center' }); }
+/* 畫面上做的事傳回來，記下來就好，不用重畫 */
+function fromPage(m) {
+  const { d, el } = cur(), ok = n => isId(n) && n !== -1 && d.body.contains(el.get(n)), op = o => { mine.k++; mine.ops.push({ ...o, k: mine.k }); };
+  if ('pick' in m) { at = ok(m.pick) ? m.pick : -1; drawMine(); if (at !== -1) { tipDone(); if (!small.matches && view === 'add' && !carry) setView('edit'); } }
+  if (ok(m.setN)) { at = m.setN; drawMine(); setView('edit'); $('target').scrollIntoView({ block: 'nearest' }); $('tName').focus({ preventScroll: true }); }
+  if (ok(m.mv) && goodTo(m.to).length) change(() => { const last = Math.max(0, ...mine.list.filter(c => !['on', 'ask'].includes(c.how)).map(c => c.k), ...mine.ops.filter(o => o.do !== 'text').map(o => o.k)); mine.ops = mine.ops.filter(o => !(o.do === 'move' && o.n === m.mv && o.k === last)); op({ do: 'move', n: m.mv, to: goodTo(m.to) }); $('say').textContent = `${nameAt(m.mv)}移好了`; }, { live: true });
+  if (ok(m.txt) && Number.isInteger(m.txt) && Array.isArray(m.tree)) change(() => { mine.ops = mine.ops.filter(o => !(o.do === 'text' && o.n === m.txt)); op({ do: 'text', n: m.txt, tree: m.tree }); }, { live: true });
+  if (isId(m.wd) && Number.isInteger(m.w) && typeof m.text === 'string' && partAt(m.wd)) { const id = partAt(m.wd).k; change(() => { const c = mine.list.find(c => c.k === id); c.w = words({ ...c.w, [m.w]: m.text }); }, { live: true }); }
+  if (ok(m.rm)) rub(m.rm, true);
+  if (ok(m.addN)) { spotAt = { n: m.addN, where: m.where === 'above' ? 'above' : 'below' }; setView('add'); drawSpot(); $('side').scrollTop = 0; if (matchMedia('(pointer: fine)').matches) $('partQ').focus({ preventScroll: true }); }
+  if (m.dropN && carry?.done) { const c = carry; carry = null; busy = false; if (BY.has(c.id) && !(m.on != null ? ok(m.on) && (at = m.on, addMine(c.id)) : putMine(c.id, goodTo(m.to)))) tell({ quit: 1 }); }
+  if (m.stop) endCarry();
+}
+/* 拿掉一個地方。加進來的零件直接從清單拿走，原本的記成「拿掉」 */
+function rub(n, live) {
+  const label = nameAt(n);
+  change(() => { tidy(n); const p = partAt(n); mine.ops = mine.ops.filter(o => o.n !== n); if (p && typeof n === 'string') mine.list = mine.list.filter(c => c !== p); else { mine.list = mine.list.filter(c => c !== p); mine.k++; mine.ops.push({ do: 'cut', n, k: mine.k }); } if (at === n) at = -1; }, { live });
+  toast(`拿掉${label}了`, undoIt);
+}
+const pageOnce = it => it.j && !DRESS.includes(it.id) && mine.list.some(c => c.id === it.id && c.how !== 'ask');
+function putMine(id, to) {
+  const it = BY.get(id); if (!to.length) return false;
+  if (pageOnce(it)) { toast(`「${it.n}」一頁放一次就好`); return false; }
+  spotAt = null; change(() => { mine.k++; mine.list.push({ n: to[0][0], how: to[0][1], to, id, k: mine.k, w: {} }); at = 'a' + mine.k; }, { go: 1 }); drawSpot(); if (small.matches) setView('see'); toast(`加上「${it.n}」了`, undoIt); return true;
+}
+/* 從清單點一個零件：有選地方就用在那裡，沒選就排在頁尾前面 */
+function useMine(id) {
+  const it = BY.get(id), k = kindOf(it), whole = ['color', 'rule', 'ease'].includes(k);
+  if (spotAt && k === 'block' && !TOP.includes(id)) return putMine(id, [[spotAt.n, spotAt.where]]);
+  if (at !== -1 || whole) { const ok = addMine(id); if (ok && small.matches && !whole) setView('see'); return ok; }
+  if (k !== 'block' || TOP.includes(id) || DRESS.includes(id)) { if (small.matches) setView('see'); return toast('先在畫面上點一個地方，再選零件'); }
+  const { d } = cur(), foot = [...d.querySelectorAll('footer[data-mk]')].pop(); return putMine(id, [foot ? [idIn(foot), 'above'] : [-1, 'in']]);
 }
 function addMine(id) {
-  const spot = spots(parse(mine.src)), e = spot[at], it = BY.get(id), whole = ['color', 'rule'].includes(kindOf(it)), n = whole ? -1 : at, how = whole ? 'ask' : waysOf(it, e)[0];
-  if (it.j && how !== 'ask' && !DRESS.includes(id) && mine.list.some(c => c.id === id && c.how !== 'ask')) return toast(`「${it.n}」一頁放一次就好`);
-  if (mine.list.some(c => c.how === 'replace' && inside(spot, c, n))) return toast('這裡已經整個換掉了，先拿掉那一個再加');
-  if (mine.list.some(c => c.n === n && c.id === id)) return toast(`這裡已經有「${it.n}」了`);
+  const it = BY.get(id), whole = ['color', 'rule', 'ease'].includes(kindOf(it)), n = whole ? -1 : at, e = cur().el.get(n), own = typeof n === 'string', ways = whole ? ['ask'] : waysOf(it, e).filter(w => !own || ['below', 'above', 'ask'].includes(w)), how = ways[0];
+  const no = t => { toast(t); return false; };
+  if (!how) return no('這是新加的零件，出場方式和背景請加在原本的地方');
+  if (how !== 'ask' && pageOnce(it)) return no(`「${it.n}」一頁放一次就好`);
+  if (partAt(n)?.how === 'replace' && !['below', 'above'].includes(how)) return no('這裡已經整個換掉了，先拿掉那一個再加');
+  if (['below', 'above'].includes(how)) {
+    /* 整塊的零件排在整塊旁邊，不會塞進一段字中間 */
+    let x = e; if (/^bl-/.test(id) || WIDE.includes(id)) while (x.parentElement !== cur().d.body && !isRow(x.parentElement, x)) x = x.parentElement;
+    return putMine(id, [[idIn(x) ?? n, how]]);
+  }
+  if (mine.list.some(c => c.n === n && c.id === id)) return no(`這裡已經有「${it.n}」了`);
   change(() => {
     /* 同一個地方只能有一種動作、一種外觀 */
     if (how === 'on') mine.list = mine.list.filter(c => !(c.n === n && c.how === 'on' && kindOf(BY.get(c.id)) === kindOf(it)));
-    mine.list.push({ n, id, how });
+    mine.k++; mine.list.push({ n, id, how, k: mine.k, w: {} });
   });
-  toast(how === 'ask' ? `記下來了，「${it.n}」會寫在給 AI 的指令裡` : `加上「${it.n}」了`);
+  toast(how === 'ask' ? `記下來了，「${it.n}」會寫在給 AI 的指令裡` : `加上「${it.n}」了`, undoIt); return true;
 }
+const DID = { text: '改字', move: '換位置', cut: '拿掉' };
 function drawMine() {
-  const has = !!mine.src; $('pasteBox').hidden = has; $('changeBox').hidden = !has; 
+  const has = !!mine.src; $('pasteBox').hidden = has; $('changeBox').hidden = !has;
   if (!has) return;
-  const d = parse(mine.src), all = spots(d), e = all[at];
-  $('places').replaceChildren(option('', '也可以從這裡選', !e), ...all.map((x, i) => [x, i]).filter(([x]) => /^(h\d|p|img|svg|button|a|nav|header|footer|main|section|form|ul|ol|table|article|blockquote|input|textarea|select|label)$/.test(x.localName) || [...x.childNodes].some(n => n.nodeType === 3 && n.data.trim())).slice(0, 400).map(([x, i]) => option(i, labelOf(x), i === at)));
-  $('target').hidden = !e;
+  const { all } = orig(), { d, el: els } = cur(), e = at === -1 ? null : els.get(at), here = x => d.body.contains(els.get(x));
+  $('places').replaceChildren(option('', '也可以從這裡選', !e), ...all.map((x, i) => [x, i]).filter(([x, i]) => here(i) && (/^(h\d|p|img|svg|button|a|nav|header|footer|main|section|form|ul|ol|table|article|blockquote|input|textarea|select|label)$/.test(x.localName) || [...x.childNodes].some(n => n.nodeType === 3 && n.data.trim()))).slice(0, 400).map(([, i]) => option(i, labelOf(els.get(i)), i === at)), ...mine.list.filter(c => here('a' + c.k)).map(c => option('a' + c.k, nameAt('a' + c.k), 'a' + c.k === at)));
+  $('target').hidden = !e; $('pickHint').hidden = !!e;
   if (e) {
-    $('tName').textContent = nameIn(all, e); $('tUp').disabled = e.parentElement === d.body;
-    fill($('tTips'), TIPS.find(([r]) => r.test(e.localName))[1].map(id => { const b = el('button', 'chip', BY.get(id).n); b.type = 'button'; b.addEventListener('click', () => addMine(id)); return b; }));
+    const own = typeof at === 'string'; $('tName').textContent = own || partAt(at) ? nameAt(at) : labelOf(e); $('tUp').disabled = idIn(e.parentElement) === -1; $('tIdeas').hidden = own;
+    if (!own) fill($('tTips'), TIPS.find(([r]) => r.test(e.localName))[1].map(id => { const b = el('button', 'chip', BY.get(id).n); b.type = 'button'; b.addEventListener('click', () => addMine(id)); return b; }));
   }
   const nth = new Map(), total = new Map(), places = $('places');
   [...places.options].forEach(o => total.set(o.text, (total.get(o.text) || 0) + 1));
   [...places.options].forEach(o => { const t = o.text; if (total.get(t) > 1) { nth.set(t, (nth.get(t) || 0) + 1); o.text = `${t}（第 ${nth.get(t)} 個）`; } });
-  fill($('changes'), mine.list.map((c, i) => {
-    const it = BY.get(c.id), li = el('li'), top = el('div', 'r-top'), whole = c.n < 0, t = all[c.n], name = el('button', 'r-name', it.n), more = el('div', 'r-more');
-    name.type = 'button'; name.append(el('small', '', whole ? '整個網頁' : nameIn(all, t))); name.addEventListener('click', () => { if (whole) return; at = c.n; drawMine(); tell({ mark: c.n, move: 1 }); });
-    top.append(name, iconBtn('cut', `拿掉：${it.n}`, () => { change(() => mine.list.splice(i, 1)); toast(`拿掉「${it.n}」了`, undoIt); })); li.append(top);
-    const ways = whole ? ['ask'] : waysOf(it, t);
-    if (ways.length > 1) { const s = el('select'); s.append(...ways.map(w => option(w, WAY[w], w === c.how))); s.addEventListener('change', () => change(() => { c.how = s.value; tidy(); })); const f = field('怎麼用', s); f.className = 'full'; more.append(f); }
-    if (c.how === 'ask') { const p = el('p', 'mk-note full', '預覽裡看不到，會寫清楚請 AI 改。'); more.append(p); }
+  const row = (title, about, n, off) => { const li = el('li'), top = el('div', 'r-top'), name = el('button', 'r-name', title); name.type = 'button'; name.append(el('small', '', about)); name.addEventListener('click', () => { if (n === -1 || !here(n)) return; at = n; drawMine(); tell({ sel: n, go: 1 }); }); top.append(name, off); li.append(top); return li; };
+  const did = edits();
+  fill($('changes'), [...did.map(o => row(DID[o.do], o.do === 'text' ? labelOf(textNow(o.n)) : nameAt(o.n), o.do === 'cut' ? -1 : o.n, iconBtn('cut', `取消：${DID[o.do]}`, () => { change(() => { mine.ops = mine.ops.filter(x => !(x.do === o.do && x.n === o.n)); }); toast(`取消「${DID[o.do]}」了`, undoIt); }))), ...mine.list.map(c => {
+    const it = BY.get(c.id), whole = c.n === -1 && c.how === 'ask', id = ['on', 'ask', 'replace'].includes(c.how) ? c.n : 'a' + c.k, now = typeof id === 'string' && here(id) ? besideOf(els.get(id)) : null, more = el('div', 'r-more');
+    const li = row(it.n, whole ? '整個網頁' : now ? `排在${nameAt(now.id)}${SIDE[now.how]}` : nameAt(c.n), id, iconBtn('cut', `拿掉：${it.n}`, () => { if (id === 'a' + c.k) return rub(id); change(() => { mine.list = mine.list.filter(x => x.k !== c.k); }); toast(`拿掉「${it.n}」了`, undoIt); }));
+    const base = Number.isInteger(c.n) && c.n >= 0 ? all[c.n] : els.get(c.n), ways = whole || !base ? [c.how] : waysOf(it, base).filter(w => typeof c.n !== 'string' || ['below', 'above', 'ask'].includes(w)); if (!ways.includes(c.how)) ways.unshift(c.how);
+    if (ways.length > 1) { const s = el('select'); s.append(...ways.map(w => option(w, WAY[w], w === c.how))); s.addEventListener('change', () => change(() => { const v = s.value, x = mine.list.find(x => x.k === c.k); if (v === 'replace') { const n = tidy(c.n); if (n > 0) toast(`這裡整個換掉了，裡面原本的 ${n} 個改動也一起拿掉`); if (!mine.list.includes(x)) mine.list.push(x); } mine.ops = mine.ops.filter(o => o.n !== 'a' + c.k); x.how = v; x.to = []; if (at === 'a' + c.k) at = -1; })); const f = field('怎麼用', s); f.className = 'full'; more.append(f); }
+    if (c.how === 'ask') more.append(el('p', 'mk-note full', '預覽裡看不到，會寫清楚請 AI 改。'));
     if (more.childNodes.length) li.append(more);
     return li;
-  }), $('places'));
-  $('mineNote').hidden = !warn.length; $('mineNote').textContent = warn.join(' ');
+  })], $('places'));
+  const miss = wanted(orig().d), note = [...warn, ...(miss.length ? [`這個網頁還用到 ${miss.length} 個檔案（${miss.slice(0, 3).join('、')}${miss.length > 3 ? '…' : ''}），一起加進來，畫面才會完整。`] : [])];
+  $('mineNote').hidden = !note.length; $('mineNote').textContent = note.join(' '); $('moreFiles').hidden = !miss.length;
 }
 function checkSrc(s) {
   warn = [];
@@ -715,15 +859,13 @@ function checkSrc(s) {
   if (!d.body.textContent.trim() && !d.body.querySelector('img,svg,video,canvas,input,button')) return scripted ? '這個網頁的畫面是程式另外產生的，原始碼裡沒有內容，所以這裡看不到。可以改用「從零件開始排」，再把指令給你的 AI。' : '裡面沒有可以顯示的內容，檢查一下是不是只複製到一半。';
   const far = parse(s);
   if (hasCsp(far)) warn.push('這個網頁有安全設定（CSP），加上去的樣式可能會被擋住。建議用「複製給 AI」。');
-  if ([...far.querySelectorAll('link[rel~=stylesheet]')].some(l => !/^(https?:)?\/\//.test(l.getAttribute('href') || ''))) warn.push('這個網頁的樣式放在另一個檔案，這裡讀不到，所以看起來會比較陽春。不影響複製給 AI。');
-  else if ([...far.querySelectorAll('img')].some(l => !/^(https?:|\/\/|data:)/.test(l.getAttribute('src') || 'data:'))) warn.push('有些圖片放在你的電腦裡，這裡看不到。不影響複製給 AI。');
   return '';
 }
-function startMine(s) {
+function startMine(s, more) {
   const err = checkSrc(s); $('srcErr').textContent = err;
   if (err) return;
-  mine = { src: s, list: [] }; past.mine = []; ahead.mine = []; at = -1; picking = true; keepY = 0; press($('pickMode'), 'pickmode', 'pick'); keep(); drawSide(); draw();
-  if (small.matches) { setView('see'); $('views').querySelector('[data-view=see]').focus(); } else $('places').focus();
+  if (!more) files = new Map(); mine = { src: s, list: [], ops: [], k: 0 }; spotAt = null; past.mine = []; ahead.mine = []; at = -1; picking = true; keepY = 0; press($('pickMode'), 'pickmode', 'pick'); keep(); drawSide(); draw();
+  if (small.matches) { setView('see'); $('views').querySelector('[data-view=see]').focus(); } else { setView('edit'); $('places').focus(); }
 }
 const DEMO = `<!DOCTYPE html>
 <html lang="${html.lang}">
@@ -757,17 +899,21 @@ button { padding: 12px 24px; border: 0; border-radius: 8px; background: #2f5d50;
 </html>`;
 $('srcGo').addEventListener('click', () => startMine($('src').value));
 $('srcDemo').addEventListener('click', () => startMine(DEMO));
-$('srcFile').addEventListener('click', () => $('file').click());
-$('file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { $('src').value = await f.text(); startMine($('src').value); } e.target.value = ''; });
-$('srcBack').addEventListener('click', () => { $('src').value = mine.src; mine = { src: '', list: [] }; past.mine = []; ahead.mine = []; at = -1; keep(); drawSide(); draw(); $('src').focus(); });
-$('tUp').addEventListener('click', () => { const all = spots(parse(mine.src)), i = all.indexOf(all[at].parentElement); if (i >= 0) { aim(i); $('tUp').focus(); } });
-$('places').addEventListener('change', e => { if (e.target.value === '') return; at = +e.target.value; drawMine(); tell({ mark: at, move: 1 }); $('places').focus(); });
+$('srcFile').addEventListener('click', () => $('file').click()); $('srcDir').addEventListener('click', () => $('dir').click()); $('moreFiles').addEventListener('click', () => $('file').click());
+for (const id of ['file', 'dir']) $(id).addEventListener('change', async e => { const l = [...e.target.files].map(f => [f.webkitRelativePath || f.name, f]); e.target.value = ''; if (l.length) await takeFiles(l); });
+/* 檔案或資料夾也可以直接丟進來 */
+addEventListener('dragover', e => { if (mode === 'mine' && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); box.classList.add('over'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) box.classList.remove('over'); });
+addEventListener('drop', async e => { if (mode !== 'mine' || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); box.classList.remove('over'); const l = await fromDrop(e.dataTransfer.items); if (l.length) await takeFiles(l); });
+$('srcBack').addEventListener('click', () => { $('src').value = mine.src; mine = { src: '', list: [], ops: [], k: 0 }; spotAt = null; tab = 'edit'; view = 'edit'; drawViews(); past.mine = []; ahead.mine = []; at = -1; keep(); drawSide(); draw(); $('src').focus(); });
+$('tUp').addEventListener('click', () => { const n = idIn(cur().el.get(at)?.parentElement); if (n != null && n !== -1) { at = n; drawMine(); tell({ sel: n, firm: 1 }); $('tUp').focus(); } });
+$('places').addEventListener('change', e => { if (e.target.value === '') return; const v = e.target.value; at = /^a/.test(v) ? v : +v; drawMine(); tell({ sel: at, go: 1 }); $('places').focus(); });
 
 /* ---------- 挑零件 ---------- */
 let cat = '', partCat = 'block', spotAt = null, carry = null;
 /* 出場方式和背景要套在一塊上面，這些塊可以套 */
 const takes = b => kindOf(BY.get(b.id)) === 'block' && !TOP.includes(b.id);
-const partIn = it => { const k = kindOf(it), b = now.blocks[open]; return k === 'color' ? now.theme === it.id : k === 'ease' ? now.ease === it.id : k === 'move' ? b?.move === it.id : k === 'bg' ? b?.bg === it.id : whereIs(it.id) >= 0; };
+const partIn = it => { if (mode === 'mine') return mine.list.some(c => c.id === it.id); const k = kindOf(it), b = now.blocks[open]; return k === 'color' ? now.theme === it.id : k === 'ease' ? now.ease === it.id : k === 'move' ? b?.move === it.id : k === 'bg' ? b?.bg === it.id : whereIs(it.id) >= 0; };
 /* 小圖：和零件頁畫的是同一份，平常不動，滑過去才動 */
 const thumbs = new IntersectionObserver(es => es.forEach(e => { const h = e.target.host_; if (e.isIntersecting) { if (!h.on) mount(h, h.item, { still: true }); } else if (h.on) unmount(h); }), { rootMargin: '200px 0px' });
 function thumb(it, f) {
@@ -786,13 +932,13 @@ function showThumbs(ul, list, f) {
 const countOf = (words, list) => words ? list.length ? `找到 ${list.length} 個` : '沒有找到，換個說法試試。' : '';
 function drawParts() {
   const q = $('partQ').value.trim(), list = find(q, ORDER.filter(it => q || !partCat || it.c === partCat));
-  $('partCat').value = q ? '' : partCat; $('partN').textContent = countOf(q, list); showThumbs($('partList'), list, id => usePart(id)); markParts();
+  $('partCat').value = q ? '' : partCat; $('partN').textContent = countOf(q, list); showThumbs($('partList'), list, id => mode === 'mine' ? useMine(id) : usePart(id)); markParts();
 }
 function markParts() { $('partList').querySelectorAll('.th').forEach(b => b.classList.toggle('in', partIn(BY.get(b.dataset.id)))); }
 $('partCat').append(option('', '全部零件'), ...GROUPS.map(([, name, , cats]) => { const g = el('optgroup'); g.label = name; g.append(...Object.entries(cats).map(([c, n]) => option(c, n))); return g; }));
 $('partCat').addEventListener('change', e => { partCat = e.target.value; $('partQ').value = ''; drawParts(); });
 $('partQ').addEventListener('input', drawParts);
-function drawSpot() { if (spotAt && whereIs(spotAt.id) < 0) spotAt = null; $('spotBar').hidden = !spotAt; $('startBox').hidden = !!spotAt; if (spotAt) $('spotText').textContent = (spotAt.where === 'above' ? '選一個，加在這塊上面：' : '選一個，加在這塊下面：') + BY.get(spotAt.id).n; }
+function drawSpot() { if (spotAt && (mode === 'mine' ? !cur().d.body.contains(cur().el.get(spotAt.n)) : whereIs(spotAt.id) < 0)) spotAt = null; $('spotBar').hidden = !spotAt; $('startBox').hidden = !!spotAt || mode === 'mine'; if (spotAt) $('spotText').textContent = (spotAt.where === 'above' ? '選一個，加在這塊上面：' : '選一個，加在這塊下面：') + (mode === 'mine' ? nameAt(spotAt.n) : BY.get(spotAt.id).n); }
 $('spotNo').addEventListener('click', () => { spotAt = null; drawSpot(); });
 
 /* 用一個零件：版面放進頁面，出場方式和背景套在一塊上，配色和速度感管整頁 */
@@ -830,7 +976,7 @@ function endCarry(drop) {
   if (!c.on) { carry = null; return; }
   c.ghost.remove(); unmount(c.pic); document.documentElement.classList.remove('dragging'); box.classList.remove('over');
   const hit = drop && inBox(c.x, c.y);
-  if (hit && c.seen) { c.done = true; tell({ land: 1 }); setTimeout(() => { if (carry === c) carry = null; }, 1500); } else { carry = null; if (c.seen) tell({ quit: 1 }); if (hit) usePart(c.id); }
+  if (hit && c.seen) { c.done = true; tell({ land: 1 }); setTimeout(() => { if (carry === c) carry = null; }, 1500); } else { carry = null; if (c.seen) tell({ quit: 1 }); if (hit) mode === 'mine' ? useMine(c.id) : usePart(c.id); }
 }
 function carryOn() {
   const c = carry, it = BY.get(c.id), r = c.th.querySelector('.th-pic').getBoundingClientRect(), z = r.width / c.th.querySelector('.th-pic').offsetWidth;
@@ -838,11 +984,12 @@ function carryOn() {
   document.documentElement.classList.add('dragging'); getSelection().removeAllRanges(); carryMove();
 }
 function carryMove() {
-  const c = carry, it = BY.get(c.id), k = kindOf(it), over = inBox(c.x, c.y), can = now.blocks.length && picking && !coming && !['color', 'ease', 'rule'].includes(k) && !TOP.includes(c.id);
+  const c = carry, it = BY.get(c.id), k = kindOf(it), over = inBox(c.x, c.y), can = (mode === 'mine' ? mine.src : now.blocks.length) && picking && !coming && !['color', 'ease', 'rule'].includes(k) && !TOP.includes(c.id);
   c.ghost.style.transform = `translate(${c.x / c.z}px,${c.y / c.z}px)`; c.ghost.classList.toggle('in', over && !!c.seen); box.classList.toggle('over', over && !can);
   if (!can || (!over && !c.seen)) return;
   const r = frame.getBoundingClientRect(), s = r.width / frame.offsetWidth; c.seen = true;
-  tell({ carry: { id: c.id, kind: k === 'move' || k === 'bg' ? 'on' : '', p: canPair(c.id), x: (c.x - r.left) / s, y: (c.y - r.top) / s, away: !over } });
+  const mineKind = k === 'move' || k === 'bg' || DRESS.includes(c.id) ? 'on' : /^bl-/.test(c.id) || WIDE.includes(c.id) ? 'block' : 'any';
+  tell({ carry: { id: c.id, kind: mode === 'mine' ? mineKind : k === 'move' || k === 'bg' ? 'on' : '', want: k === 'bg' ? 'block' : k === 'move' ? 'unit' : 'small', p: canPair(c.id), x: (c.x - r.left) / s, y: (c.y - r.top) / s, away: !over } });
 }
 $('partList').addEventListener('pointerdown', e => {
   const th = e.target.closest('.th'); if (!th || carry || e.button || !e.isPrimary || small.matches) return;
@@ -878,20 +1025,21 @@ $('addBtn').addEventListener('click', () => { spotAt = null; drawSpot(); setView
 const drawUndo = () => { $('undoBtn').disabled = !past[mode].length; $('redoBtn').disabled = !ahead[mode].length; };
 let tab = 'add', view = 'see';
 function drawViews() {
-  const shown = small.matches ? view : tab, cols = $('cols'); cols.dataset.view = view === 'see' ? 'see' : 'edit'; cols.dataset.tab = tab; $('addHint').textContent = small.matches ? '點一下就會放進畫面。' : '拖進右邊的畫面，或點一下。'; press($('views'), 'view', mode === 'mine' && view !== 'see' ? 'edit' : shown);
-  $('views').querySelectorAll('button').forEach(b => { const v = b.dataset.view; b.hidden = v === 'see' ? false : (v === 'edit') !== (mode === 'mine'); });
+  const shown = small.matches ? view : tab, cols = $('cols'); cols.dataset.view = view === 'see' ? 'see' : 'edit'; cols.dataset.tab = tab; cols.dataset.mode = mode === 'mine' && !mine.src ? 'paste' : mode; $('addHint').textContent = small.matches ? '點一下就會放進畫面。' : '拖進右邊的畫面，或點一下。'; press($('views'), 'view', shown);
+  $('views').querySelectorAll('button').forEach(b => { const v = b.dataset.view; b.hidden = v === 'see' ? false : mode === 'mine' ? !(v === 'edit' || (v === 'add' && mine.src)) : v === 'edit'; });
+  $('newBox').hidden = mode === 'mine' && tab !== 'add'; $('mineBox').hidden = !(mode === 'mine' && tab !== 'add');
   $('newBox').querySelectorAll('[data-tabbox]').forEach(d => { d.hidden = d.dataset.tabbox !== tab; });
 }
 function drawSide() {
-  $('newBox').hidden = mode !== 'new'; $('mineBox').hidden = mode !== 'mine'; $('pickMode').hidden = mode === 'mine' && !mine.src; $('pickMode').firstElementChild.textContent = mode === 'new' ? '擺放' : '點選';
-  if (mode === 'new') { drawStarts(); drawNew(); drawSpot(); } else drawMine(); drawUndo(); drawTip();
+  drawViews(); $('pickMode').hidden = mode === 'mine' && !mine.src;
+  if (mode === 'new') { drawStarts(); drawNew(); drawSpot(); } else { drawMine(); if (mine.src) { drawSpot(); markParts(); } else spotAt = null; } drawUndo(); drawTip();
 }
 function setView(v) {
-  const was = view; view = v; if (v !== 'see' && v !== 'edit') tab = v; drawViews(); if (small.matches && was !== v) scrollTo(0, 0);
+  const was = view; view = v; if (v !== 'see') tab = v; drawViews(); if (small.matches && was !== v) scrollTo(0, 0);
   /* 小圖要看得到大小才畫得出來 */
-  if (tab === 'add' && mode === 'new' && !$('partList').children.length && $('partList').offsetParent) drawParts();
+  if (tab === 'add' && !$('partList').children.length && $('partList').offsetParent) drawParts();
 }
-function setMode(m) { mode = m; keepY = 0; open = -1; picking = true; press($('pickMode'), 'pickmode', 'pick'); press($('modes'), 'mode', m); save('mk-mode', m); view = m === 'mine' && !mine.src ? 'edit' : 'see'; drawViews(); drawSide(); setView(view); draw({ play: 'all' }); }
+function setMode(m) { mode = m; spotAt = null; at = -1; tab = m === 'mine' ? 'edit' : 'add'; keepY = 0; open = -1; picking = true; press($('pickMode'), 'pickmode', 'pick'); press($('modes'), 'mode', m); save('mk-mode', m); view = m === 'mine' && !mine.src ? 'edit' : 'see'; drawViews(); drawSide(); setView(view); draw({ play: 'all' }); }
 small.addEventListener('change', () => { drawViews(); setView(view); fit(); });
 const tabs = (b0, key, f) => $(b0).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press($(b0), key, b.dataset[key]); f(b.dataset[key]); } });
 tabs('modes', 'mode', setMode);
@@ -900,13 +1048,19 @@ tabs('sizes', 'size', v => { size = v; fit(); });
 tabs('pickMode', 'pickmode', v => { picking = v === 'pick'; drawTip(); draw(picking ? {} : { play: 'all' }); });
 $('again').addEventListener('click', () => draw({ play: 'all' }));
 /* 第一次來的提示，會拖會點之後就不再出現 */
-function drawTip() { $('tip').hidden = mode !== 'new' || !picking || !now.blocks.length || load('mk-tip', false); }
-function tipDone() { if (mode === 'new' && !load('mk-tip', false)) { save('mk-tip', true); drawTip(); } }
+function drawTip() { $('tip').hidden = !picking || !(mode === 'new' ? now.blocks.length : mine.src) || load('mk-tip', false); }
+function tipDone() { if (!load('mk-tip', false)) { save('mk-tip', true); drawTip(); } }
 $('tipNo').addEventListener('click', tipDone);
 
 /* ---------- 拿走 ---------- */
+/* 手機：下面只放一個「完成」，按了才打開三種拿走的方法 */
+const showOut = on => { $('out').classList.toggle('open', on); $('doneBtn').setAttribute('aria-expanded', on); };
+$('doneBtn').addEventListener('click', () => showOut(!$('out').classList.contains('open')));
+document.addEventListener('click', e => { if (!e.target.closest('#doneBtn')) showOut(false); });
+addEventListener('blur', () => showOut(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('out').classList.contains('open')) { showOut(false); $('doneBtn').focus(); } });
 $('outAi').addEventListener('click', () => copy(mode === 'new' ? promptNew(now) : promptMine($('attach').checked), mode === 'new' && !now.about.trim() ? '複製好了。貼上之後，記得把【】裡換成你的介紹' : '整頁都複製好了，貼給你的 AI 吧'));
-const result = () => mode === 'new' ? pageOf(now) : htmlOf(applyMine(false));
+const result = () => mode === 'new' ? pageOf(now) : htmlOf(applyMine(false).d);
 const leftOver = () => { const n = mode === 'mine' ? mine.list.filter(c => c.how === 'ask').length : 0; return n ? `。有 ${n} 個要請 AI 改，不在裡面` : ''; };
 $('outCode').addEventListener('click', () => copy(result(), '網頁的程式碼複製好了' + leftOver()));
 $('outFile').addEventListener('click', () => {
@@ -914,7 +1068,7 @@ $('outFile').addEventListener('click', () => {
   toast('下載好了，打開 my-page.html 就看得到' + leftOver());
 });
 
-if (mine.src) { const e = checkSrc(mine.src); if (e) mine = { src: '', list: [] }; else { const n = spots(parse(mine.src)).length; mine.list = mine.list.filter(c => c.n < n && (c.n >= 0 || c.how === 'ask')); } } else mine.list = [];
+if (mine.src) { const e = checkSrc(mine.src); if (e) mine = { src: '', list: [], ops: [], k: 0 }; else { const n = orig().all.length, ok = x => typeof x === 'string' || x < n; mine.list = mine.list.filter(c => ok(c.n) && (c.n !== -1 || ['ask', 'in'].includes(c.how))); mine.ops = mine.ops.filter(o => ok(o.n) && o.n !== -1); } } else { mine.list = []; mine.ops = []; }
 const first = mode === 'new' && !load('mk-new', null);
 if (first) now = fixNew({ theme: STARTS[0][1], blocks: STARTS[0][2] });
 setMode(location.hash === '#picks' ? 'new' : location.hash === '#mine' ? 'mine' : load('mk-mode', 'new') === 'mine' ? 'mine' : 'new');

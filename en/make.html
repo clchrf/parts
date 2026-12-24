@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
-<link rel="stylesheet" href="../style.css?v=df59279c">
-<link rel="stylesheet" href="../make.css?v=df59279c">
+<link rel="stylesheet" href="../style.css?v=51556ee9">
+<link rel="stylesheet" href="../make.css?v=51556ee9">
 </head>
 <body class="making">
 <header class="nav">
@@ -53,15 +53,16 @@
       <button type="button" id="outCode">Copy code</button>
       <button type="button" class="main" id="outAi">Copy for AI</button>
     </div>
+    <button type="button" class="mk-done" id="doneBtn" aria-expanded="false" aria-controls="out">Done</button>
   </div>
 
   <div class="mk-cols" id="cols" data-view="see" data-tab="add">
     <div class="mk-view seg" id="views" role="group" aria-label="Switch view">
       <button type="button" data-view="see" aria-pressed="true">Page</button>
+      <button type="button" data-view="edit" aria-pressed="false" hidden>Change</button>
       <button type="button" data-view="add" aria-pressed="false">Add</button>
       <button type="button" data-view="order" aria-pressed="false">Order</button>
       <button type="button" data-view="look" aria-pressed="false">Colours</button>
-      <button type="button" data-view="edit" aria-pressed="false" hidden>Places to change</button>
     </div>
 
     <div class="mk-side" id="side">
@@ -92,27 +93,29 @@
       </section>
 
       <section class="card mk-box" id="mineBox" hidden>
+        <input type="file" id="file" multiple accept=".html,.htm,.css,.js,image/*,.woff,.woff2,.ttf,.otf" hidden>
+        <input type="file" id="dir" webkitdirectory hidden>
         <div id="pasteBox">
           <h2>Paste your page</h2>
-          <p class="mk-note">Paste the HTML code, not a link. It stays in your browser and is never sent to us.</p>
+          <p class="mk-note">Paste HTML, or drop in a file or a whole folder. It stays in your browser and is never sent to us.</p>
           <textarea id="src" rows="8" spellcheck="false" aria-label="HTML code of the page" placeholder="<!doctype html>&#10;<html>&#10;..."></textarea>
           <p class="mk-err" id="srcErr" role="alert"></p>
-          <div class="btns"><button type="button" class="pill dark" id="srcGo">Start</button><button type="button" class="pill gray" id="srcFile">Open a file</button><button type="button" class="pill gray" id="srcDemo">Try a sample</button></div>
-          <input type="file" id="file" accept=".html,.htm,text/html" hidden>
-        </div>
+          <div class="btns"><button type="button" class="pill dark" id="srcGo">Start</button><button type="button" class="pill gray" id="srcFile">Open a file</button><button type="button" class="pill gray" id="srcDir">Open folder</button><button type="button" class="pill gray" id="srcDemo">Try a sample</button></div>
+          </div>
         <div id="changeBox" hidden>
           <h2>Places to change</h2>
-          <p class="mk-note" id="pickHint">Click a place on the page you want to change.</p>
+          <p class="mk-note" id="pickHint">Drag things and edit text right on the page. Click something to use a part on it.</p>
           <select id="places" aria-label="Choose a place from the list"></select>
           <div class="mk-target" id="target" hidden>
-            <b id="tName"></b>
+            <b id="tName" tabindex="-1"></b>
             <div class="chips"><button type="button" class="chip" id="tUp">Select a larger area</button></div>
-            <p class="mk-note">Suggested for this place</p>
+            <div id="tIdeas"><p class="mk-note">Suggested for this place</p>
             <div class="chips" id="tTips"></div>
-            <button type="button" class="chip" id="tMore">See all parts</button>
+            <button type="button" class="chip" id="tMore">See all parts</button></div>
           </div>
           <ol class="rows" id="changes"></ol>
           <p class="mk-note" id="mineNote" hidden></p>
+          <button type="button" class="chip" id="moreFiles" hidden>Add these files</button>
           <label class="mk-check"><input type="checkbox" id="attach" checked><span>Copy my page together with the request. Untick this if your AI can already see your files.</span></label>
           <button type="button" class="chip" id="srcBack">Use another page</button>
         </div>
@@ -132,6 +135,7 @@
         <button type="button" class="chip" id="again">Play again</button>
       </div>
       <div class="mk-frame" id="frameBox">
+        <p class="mk-wait" id="wait" role="status" hidden>Opening…</p>
         <div class="mk-tip" id="tip" hidden><span id="tipText">Grab any block and drag it. Click to select it, then click its text to edit.</span><button type="button" id="tipNo">Got it</button></div>
       </div>
     </div>
@@ -152,14 +156,15 @@
   </div>
 </dialog>
 
-<script src="items-ux.js?v=df59279c"></script>
-<script src="items-motion.js?v=df59279c"></script>
-<script src="items-transition.js?v=df59279c"></script>
-<script src="items-layout.js?v=df59279c"></script>
-<script src="items-assets.js?v=df59279c"></script>
-<script src="base.js?v=df59279c"></script>
-<script src="stage.js?v=df59279c"></script>
-<script src="arrange.js?v=df59279c"></script>
-<script src="make.js?v=df59279c"></script>
+<script src="items-ux.js?v=51556ee9"></script>
+<script src="items-motion.js?v=51556ee9"></script>
+<script src="items-transition.js?v=51556ee9"></script>
+<script src="items-layout.js?v=51556ee9"></script>
+<script src="items-assets.js?v=51556ee9"></script>
+<script src="base.js?v=51556ee9"></script>
+<script src="stage.js?v=51556ee9"></script>
+<script src="arrange.js?v=51556ee9"></script>
+<script src="mypage.js?v=51556ee9"></script>
+<script src="make.js?v=51556ee9"></script>
 </body>
 </html>

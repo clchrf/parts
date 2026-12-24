@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&family=Noto+Serif+TC:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=df59279c">
-<link rel="stylesheet" href="make.css?v=df59279c">
+<link rel="stylesheet" href="style.css?v=51556ee9">
+<link rel="stylesheet" href="make.css?v=51556ee9">
 </head>
 <body class="making">
 <header class="nav">
@@ -53,15 +53,16 @@
       <button type="button" id="outCode">複製程式碼</button>
       <button type="button" class="main" id="outAi">複製給 AI</button>
     </div>
+    <button type="button" class="mk-done" id="doneBtn" aria-expanded="false" aria-controls="out">完成</button>
   </div>
 
   <div class="mk-cols" id="cols" data-view="see" data-tab="add">
     <div class="mk-view seg" id="views" role="group" aria-label="切換畫面">
       <button type="button" data-view="see" aria-pressed="true">畫面</button>
+      <button type="button" data-view="edit" aria-pressed="false" hidden>改這裡</button>
       <button type="button" data-view="add" aria-pressed="false">加零件</button>
       <button type="button" data-view="order" aria-pressed="false">順序</button>
       <button type="button" data-view="look" aria-pressed="false">配色</button>
-      <button type="button" data-view="edit" aria-pressed="false" hidden>要改的地方</button>
     </div>
 
     <div class="mk-side" id="side">
@@ -92,27 +93,29 @@
       </section>
 
       <section class="card mk-box" id="mineBox" hidden>
+        <input type="file" id="file" multiple accept=".html,.htm,.css,.js,image/*,.woff,.woff2,.ttf,.otf" hidden>
+        <input type="file" id="dir" webkitdirectory hidden>
         <div id="pasteBox">
           <h2>貼上你的網頁</h2>
-          <p class="mk-note">貼 HTML 程式碼，不是網址。內容只留在你的瀏覽器裡，不會傳給我們。</p>
+          <p class="mk-note">貼 HTML 程式碼，或把檔案、整個資料夾拖進來。內容只留在你的瀏覽器裡，不會傳給我們。</p>
           <textarea id="src" rows="8" spellcheck="false" aria-label="網頁的 HTML 程式碼" placeholder="<!doctype html>&#10;<html>&#10;..."></textarea>
           <p class="mk-err" id="srcErr" role="alert"></p>
-          <div class="btns"><button type="button" class="pill dark" id="srcGo">開始改</button><button type="button" class="pill gray" id="srcFile">打開檔案</button><button type="button" class="pill gray" id="srcDemo">先用範例試試</button></div>
-          <input type="file" id="file" accept=".html,.htm,text/html" hidden>
-        </div>
+          <div class="btns"><button type="button" class="pill dark" id="srcGo">開始改</button><button type="button" class="pill gray" id="srcFile">打開檔案</button><button type="button" class="pill gray" id="srcDir">打開資料夾</button><button type="button" class="pill gray" id="srcDemo">先用範例試試</button></div>
+          </div>
         <div id="changeBox" hidden>
           <h2>要改的地方</h2>
-          <p class="mk-note" id="pickHint">在畫面上點一下想改的地方。</p>
+          <p class="mk-note" id="pickHint">在畫面上直接拖、直接改字。點一下，可以套用零件。</p>
           <select id="places" aria-label="從清單選要改的地方"></select>
           <div class="mk-target" id="target" hidden>
-            <b id="tName"></b>
+            <b id="tName" tabindex="-1"></b>
             <div class="chips"><button type="button" class="chip" id="tUp">選大一點的範圍</button></div>
-            <p class="mk-note">推薦給這裡的零件</p>
+            <div id="tIdeas"><p class="mk-note">推薦給這裡的零件</p>
             <div class="chips" id="tTips"></div>
-            <button type="button" class="chip" id="tMore">看全部零件</button>
+            <button type="button" class="chip" id="tMore">看全部零件</button></div>
           </div>
           <ol class="rows" id="changes"></ol>
           <p class="mk-note" id="mineNote" hidden></p>
+          <button type="button" class="chip" id="moreFiles" hidden>加上這些檔案</button>
           <label class="mk-check"><input type="checkbox" id="attach" checked><span>把我的網頁一起複製給 AI。如果你的 AI 已經看得到檔案，可以不勾。</span></label>
           <button type="button" class="chip" id="srcBack">換一個網頁</button>
         </div>
@@ -132,6 +135,7 @@
         <button type="button" class="chip" id="again">重新播放</button>
       </div>
       <div class="mk-frame" id="frameBox">
+        <p class="mk-wait" id="wait" role="status" hidden>正在打開…</p>
         <div class="mk-tip" id="tip" hidden><span id="tipText">抓住任何一塊就能拖著走。點一下選起來，再點上面的字就能改字。</span><button type="button" id="tipNo">知道了</button></div>
       </div>
     </div>
@@ -152,14 +156,15 @@
   </div>
 </dialog>
 
-<script src="items-ux.js?v=df59279c"></script>
-<script src="items-motion.js?v=df59279c"></script>
-<script src="items-transition.js?v=df59279c"></script>
-<script src="items-layout.js?v=df59279c"></script>
-<script src="items-assets.js?v=df59279c"></script>
-<script src="base.js?v=df59279c"></script>
-<script src="stage.js?v=df59279c"></script>
-<script src="arrange.js?v=df59279c"></script>
-<script src="make.js?v=df59279c"></script>
+<script src="items-ux.js?v=51556ee9"></script>
+<script src="items-motion.js?v=51556ee9"></script>
+<script src="items-transition.js?v=51556ee9"></script>
+<script src="items-layout.js?v=51556ee9"></script>
+<script src="items-assets.js?v=51556ee9"></script>
+<script src="base.js?v=51556ee9"></script>
+<script src="stage.js?v=51556ee9"></script>
+<script src="arrange.js?v=51556ee9"></script>
+<script src="mypage.js?v=51556ee9"></script>
+<script src="make.js?v=51556ee9"></script>
 </body>
 </html>

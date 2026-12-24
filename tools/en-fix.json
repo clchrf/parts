@@ -118,5 +118,11 @@
    "href=\"en/make.html\" lang=\"en\" hreflang=\"en\" aria-label=\"English\">EN<",
    "href=\"../make.html\" lang=\"zh-Hant\" hreflang=\"zh-Hant\">中文<"
   ]
+ ],
+ "make.js": [
+  [
+   "`排在${nameAt(now.id)}${SIDE[now.how]}`",
+   "`${SIDE[now.how]} ${nameAt(now.id)}`"
+  ]
  ]
 }
